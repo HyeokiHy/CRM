@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
+import com.example.b2bcrm.deal.dto.DealDeleteRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
@@ -55,12 +56,14 @@ public class DealService {
     }
 
     public DealResponse createDeal(DealCreateRequest request) {
+        requireCreatableStage(request.getStage());
         Deal deal = dealMapper.toEntity(request);
         return dealMapper.toResponse(dealRepository.save(deal));
     }
 
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
         Deal deal = getDeal(id);
+        requireEditPermission(deal, userService.authenticate(request.getUsername(), request.getPassword()));
         if (request.getStage() != deal.getStage()) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -154,6 +157,24 @@ public class DealService {
         }
     }
 
+    private void requireCreatableStage(DealStage stage) {
+        if (stage != DealStage.REGISTRATION) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "New deals must start at Registration."
+            );
+        }
+    }
+
+    private void requireEditPermission(Deal deal, AppUser actor) {
+        if (!isOwnerOrAdmin(deal, actor)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only the deal owner or an admin can edit or delete a deal."
+            );
+        }
+    }
+
     private void requireReopenPermission(Deal deal, AppUser actor) {
         if (!isOwnerOrAdmin(deal, actor)) {
             throw new ResponseStatusException(
@@ -167,8 +188,9 @@ public class DealService {
         return userService.isAdmin(actor) || deal.getOwner().equalsIgnoreCase(actor.getUsername());
     }
 
-    public void deleteDeal(Long id) {
+    public void deleteDeal(Long id, DealDeleteRequest request) {
         Deal deal = getDeal(id);
+        requireEditPermission(deal, userService.authenticate(request.getUsername(), request.getPassword()));
         if (quoteRepository.existsByDealId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal with quotes cannot be deleted.");
         }

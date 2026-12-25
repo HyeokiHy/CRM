@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import jakarta.validation.Valid;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
+import com.example.b2bcrm.deal.dto.DealDeleteRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
@@ -63,8 +64,8 @@ public class DealController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteDeal(@PathVariable Long id) {
-        dealService.deleteDeal(id);
+    public ResponseEntity<Void> deleteDeal(@PathVariable Long id, @Valid @RequestBody DealDeleteRequest request) {
+        dealService.deleteDeal(id, request);
         return ResponseEntity.noContent().build();
     }
 }

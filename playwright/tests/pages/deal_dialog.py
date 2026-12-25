@@ -8,6 +8,10 @@ class DealDialog:
     def expectOpen(self) -> None:
         expect(self.dialog).to_be_visible()
 
+    def close(self) -> None:
+        self.dialog.get_by_role("button", name="Cancel", exact=True).click()
+        self.expectClosed()
+
     def expectClosed(self) -> None:
         expect(self.dialog).not_to_be_visible()
 
@@ -26,10 +30,12 @@ class DealDialog:
         }
         for fieldName, label in fieldLabels.items():
             self.field(label).fill(values[fieldName])
-        self.stage().select_option(values["stage"])
         self.dialog.get_by_role("combobox", name="Priority", exact=True).select_option(
             values["priority"]
         )
+
+    def delete(self) -> None:
+        self.dialog.get_by_role("button", name="Delete", exact=True).click()
 
     def submit(self) -> None:
         self.dialog.get_by_role("button", name="Save Deal", exact=True).click()

@@ -13,6 +13,8 @@
     "DealService.requireOpportunityLocationAndItems": "장소와 품목 확인",
     "DealService.requireAdmin": "관리자 권한 확인",
     "DealService.requireOwnerOrAdmin": "담당자·관리자 권한 확인",
+    "DealService.requireCreatableStage": "시작 단계 확인",
+    "DealService.requireEditPermission": "수정·삭제 권한 확인",
     "DealService.requireReopenPermission": "종료 되돌리기 권한 확인",
     "DealService.getDeal": "영업기회 존재 확인",
     "DealStage.previous": "이전 단계 찾기",
