@@ -3,9 +3,10 @@
 
   map    소스와 전체 테스트를 분석해 map.json과 map.html을 만든다 (커밋된 소스 기준)
   check  지도 이후의 변경이 어디에 영향을 주는지 보여준다 (map.html에도 표시)
-  test   check 후 영향받는 테스트만 실행한다
+  test   check 후 영향받는 테스트만 실행한다 (--summary 파일: 결과를 Markdown으로 저장)
 """
 import argparse, contextlib, hashlib, json, os, re, shutil, socket, subprocess, sys, time, urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -266,7 +267,7 @@ def impact(d):
 def cmd_check(_):
     d = load()
     r = impact(d)
-    render(d, r)
+    r["procs"] = render(d, r)
     print(f"지도 기준 커밋 {d['commit'][:8]} 이후 변경 파일 {len(r['files'])}개")
     for f in r["files"]:
         print("  -", f)
@@ -280,12 +281,47 @@ def cmd_check(_):
 
 def cmd_test(a):
     r = cmd_check(a)
-    if not r["tests"]:
+    code, results = 0, {}
+    if r["tests"]:
+        junit = CACHE / "junit.xml"
+        junit.unlink(missing_ok=True)
+        with app(build()) as url:
+            code = pytest(url, [*r["tests"], f"--junitxml={junit}"])
+        if junit.exists():
+            results = {f"{c.get('classname')}::{c.get('name')}": c.find("failure") is None and c.find("error") is None
+                       for c in ET.parse(junit).iter("testcase")}
+    else:
         print("\n실행할 테스트가 없습니다.")
-        return
-    with app(build()) as url:
-        code = pytest(url, list(r["tests"]))
+    if a.summary:
+        Path(a.summary).write_text(summary(load(), r, code, results), "utf-8")
     sys.exit(code)
+
+
+def summary(d, r, code, results):
+    """PR에 보여줄 결과."""
+    config = json.loads((HERE / "processes.json").read_text("utf-8"))
+    names = {p["id"]: p["name"] for p in config["processes"]}
+    clean = lambda s: s.replace("|", "\\|").replace("`", "'").replace("<", "&lt;").replace("@", "@\u200b")
+    failed = [t for t, ok in results.items() if not ok]
+    picked = len(results) or len(r["tests"])
+    if not r["tests"]:
+        head = "이 변경과 연결된 테스트가 없습니다"
+    elif code:
+        head = f"❌ 영향받는 테스트 {picked}개 중 {len(failed)}개 실패" if failed else "❌ 테스트를 실행하지 못했습니다"
+    else:
+        head = f"✅ 영향받는 테스트 {picked}개 통과"
+    out = [f"## {head}", "", f"기준 커밋 `{d['commit'][:8]}`의 테스트 {len(d['tests'])}개 가운데 이 변경과 연결된 것을 골라 실행했습니다."]
+    if failed:
+        out += ["", "**실패한 테스트**", *[f"- `{clean(t)}`" for t in failed[:50]]]
+    if r["procs"]:
+        out += ["", "**영향받는 업무 프로세스**: " + ", ".join(clean(names[p]) for p in r["procs"])]
+    if r["notes"]:
+        out += ["", "**확인할 점**", *[f"- {clean(n)}" for n in r["notes"]]]
+    if r["tests"]:
+        out += ["", "<details><summary>실행한 테스트와 이유</summary>", "", "| 테스트 | 이유 |", "|---|---|"]
+        out += [f"| `{clean(t.replace(TESTS, ''))}` | {clean(', '.join(why))} |" for t, why in list(r["tests"].items())[:100]]
+        out += ["", *([f"외 {len(r['tests']) - 100}개", ""] if len(r["tests"]) > 100 else []), "</details>"]
+    return "\n".join(out) + "\n"
 
 
 # ---------- 화면 ----------
@@ -316,6 +352,12 @@ def render(d, change):
     flow = {y for i in api.values() for y in out.get(i, ()) if y in methods and service(y)}
     marks = {i for v in [*config["rules"], *(v for p in conf for v in p.get("via", []))] for i in by_short.get(v, ())}
     rule = {i for i, m in methods.items() if i not in flow and (i in marks or (service(i) and (m["rejects"] or m["public"]) and m["name"] != "<init>"))}
+    base = os.path.commonprefix([t["id"] for t in types.values()]).rsplit(".", 1)[0] + "."
+    area = lambda c: c[len(base):].split(".")[0]  # 기본 패키지 바로 아래 패키지를 업무 영역으로 본다
+    area_of = lambda i: area(methods[i]["cls"] if i in methods else i.split("#")[0])
+    for name in [*config["labels"]]:
+        if name not in by_short:
+            print(f"! processes.json의 labels에 적힌 {name}이 코드에 없습니다.")
     seen_from_api = set()
 
     def walk(start, stop=frozenset(), skip=frozenset()):
@@ -358,7 +400,7 @@ def render(d, change):
     for n in nodes:
         m = methods[n["id"]]
         parts = [m, *(methods[x] for x in n.pop("inner") if methods[x]["cls"] not in objects)]  # 접어둔 내부 메서드 포함
-        n.update(file=SRC + m["file"], line=m["start"], tests=hit({n["id"]}),
+        n.update(area=area_of(n["id"]), code=short(n["id"]), label=config["labels"].get(short(n["id"]), ""), doc=m["doc"], file=SRC + m["file"], line=m["start"], tests=hit({n["id"]}),
                  events=[y for x, y, k in d["edges"] if k == "event" and x in {p["id"] for p in parts}],
                  missed=[[x["file"].rsplit("/", 1)[-1], line, "" if text == "}" else text]  # "}"만 남으면 끝까지 통과한 적이 없다는 뜻
                          for x in parts for line, text in x["missed"] if text != "}" or x["rejects"]])
@@ -368,7 +410,7 @@ def render(d, change):
         skip = {i for q in conf if q["entry"] == p["entry"] and q is not p for v in q.get("via", []) for i in by_short.get(v, ())} - own
         start = api[p["entry"]]
         ms = walk(start, skip=skip) | {start}
-        procs.append({"id": p["id"], "name": p["name"], "api": start, "methods": sorted(ms & (shown | {start})),
+        procs.append({"id": p["id"], "name": p["name"], "area": area_of(start), "api": start, "methods": sorted(ms & (shown | {start})),
                       "all": sorted(ms), "tests": hit(own or {start}, all)})
     if change:
         ch = set(change["changed"])
@@ -380,17 +422,31 @@ def render(d, change):
     for p in procs:
         del p["all"]
     doc = lambda t: re.sub(r"^test_", "", t.split("::")[1]).replace("[chromium]", "").replace("[chromium-", " [")
-    view = {"commit": d["commit"][:8], "procs": procs, "nodes": nodes, "change": change,
-            "objs": [{"id": i, "name": i.rsplit(".", 1)[-1], "table": t["table"], "file": SRC + t["file"], "line": t["start"]} for i, t in objects.items()],
+    crossing = {}
+    for x, y, k in d["edges"]:
+        a, b = area_of(x), area_of(y)
+        if k in ("call", "inherited", "event") and a != b:
+            crossing.setdefault((a, b), set()).add(k == "event")
+    used = {n["area"] for n in nodes} | {area(i) for i in objects}
+    areas = [{"id": a, "name": config["areas"].get(a, a), "to": [[b, kinds == {True}] for (x, b), kinds in crossing.items() if x == a and b in used]}
+             for a in dict.fromkeys([*config["areas"], *sorted(used)]) if a in used]
+    remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True).stdout
+    repo = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?\s*$", remote)
+    view = {"commit": d["commit"][:8], "source": f"https://github.com/{repo[1]}/blob/{d['commit']}/" if repo else "", "areas": areas, "procs": procs, "nodes": nodes, "change": change,
+            "objs": [{"id": i, "name": i.rsplit(".", 1)[-1], "area": area(i), "doc": t["doc"], "table": t["table"], "file": SRC + t["file"], "line": t["start"]} for i, t in objects.items()],
             "tests": [{"id": t["id"], "name": doc(t["id"]).replace("_", " "), "kind": "화면" if t["browser"] else "API", "file": t["id"].split("::")[0]} for t in d["tests"]]}
     html = (HERE / "template.html").read_text("utf-8")
     (HERE / "map.html").write_text(html.replace("/*DATA*/null", json.dumps(view, ensure_ascii=False).replace("<", "\\u003c")), "utf-8")
+    return change["procs"] if change else []
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(required=True)
     for name, fn in [("map", cmd_map), ("check", cmd_check), ("test", cmd_test)]:
-        sub.add_parser(name).set_defaults(fn=fn)
+        p = sub.add_parser(name)
+        p.set_defaults(fn=fn)
+        if name == "test":
+            p.add_argument("--summary", metavar="파일")
     args = ap.parse_args()
     args.fn(args)

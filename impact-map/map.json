@@ -1,5 +1,5 @@
 {
- "commit": "a646ee6c20ff6411261b7e73418c7e95ef9766ad",
+ "commit": "8b0fe3f95d244ff10e2caccb343043e3151e4510",
  "types": [
   {
    "id": "com.example.b2bcrm.B2bCrmApplication",
@@ -12,7 +12,8 @@
     "EnableAsync"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.common.exception.GlobalExceptionHandler",
@@ -24,7 +25,8 @@
     "RestControllerAdvice"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.Deal",
@@ -37,7 +39,8 @@
     "Table"
    ],
    "table": "deals",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.DealController",
@@ -51,7 +54,8 @@
     "SuppressWarnings"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.DealRepository",
@@ -61,7 +65,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.deal.Deal"
+   "entity": "com.example.b2bcrm.deal.Deal",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.DealService",
@@ -73,7 +78,8 @@
     "Service"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.DealStage",
@@ -83,7 +89,8 @@
    "kind": "ENUM",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.Priority",
@@ -93,7 +100,8 @@
    "kind": "ENUM",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.SeedData",
@@ -105,7 +113,8 @@
     "Component"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.dto.DealCreateRequest",
@@ -115,7 +124,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.dto.DealMoveRequest",
@@ -125,7 +135,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.dto.DealResponse",
@@ -135,7 +146,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.dto.DealUpdateRequest",
@@ -145,7 +157,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.deal.mapper.DealMapper",
@@ -157,7 +170,8 @@
     "Component"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.notification.Notification",
@@ -170,7 +184,8 @@
     "Table"
    ],
    "table": "notifications",
-   "entity": ""
+   "entity": "",
+   "doc": "Deal 담당자에게 보여줄 주문 알림."
   },
   {
    "id": "com.example.b2bcrm.notification.NotificationController",
@@ -183,7 +198,8 @@
     "RequestMapping"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.notification.NotificationRepository",
@@ -193,7 +209,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.notification.Notification"
+   "entity": "com.example.b2bcrm.notification.Notification",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.notification.NotificationResponse",
@@ -203,7 +220,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.notification.NotificationService",
@@ -215,7 +233,8 @@
     "Service"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.PriceTier",
@@ -227,7 +246,8 @@
     "Embeddable"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": "수량이 minQuantity 이상일 때 전체 수량에 적용되는 단가."
   },
   {
    "id": "com.example.b2bcrm.product.Product",
@@ -240,7 +260,8 @@
     "Table"
    ],
    "table": "products",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.ProductController",
@@ -253,7 +274,8 @@
     "RequestMapping"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.ProductFamily",
@@ -263,7 +285,8 @@
    "kind": "ENUM",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": "제품군. approver가 있으면 그 담당자의 승인이 있어야 견적을 주문으로 전환할 수 있다."
   },
   {
    "id": "com.example.b2bcrm.product.ProductRepository",
@@ -273,7 +296,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.product.Product"
+   "entity": "com.example.b2bcrm.product.Product",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.ProductResponse",
@@ -283,7 +307,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.ProductResponse.Tier",
@@ -293,7 +318,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.product.ProductSeedData",
@@ -305,7 +331,8 @@
     "Component"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": "예시 제품. 이미 있는 SKU는 건드리지 않는다."
   },
   {
    "id": "com.example.b2bcrm.product.ProductService",
@@ -317,7 +344,8 @@
     "Service"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.OrderPlacedEvent",
@@ -327,7 +355,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": "주문이 만들어졌음을 알린다. 받는 쪽이 주문을 다시 조회하지 않아도 되도록 필요한 값을 담는다."
   },
   {
    "id": "com.example.b2bcrm.quote.Quote",
@@ -340,7 +369,8 @@
     "Table"
    ],
    "table": "quotes",
-   "entity": ""
+   "entity": "",
+   "doc": "견적. 작성 후 품목을 바꿀 수 없으므로 승인받은 내용이 나중에 달라지지 않는다."
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteApproval",
@@ -353,7 +383,8 @@
     "Table"
    ],
    "table": "quote_approvals",
-   "entity": ""
+   "entity": "",
+   "doc": "견적에 포함된 제품군 하나에 대한 담당자 승인."
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteController",
@@ -366,7 +397,8 @@
     "RequestMapping"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteLine",
@@ -379,7 +411,8 @@
     "Table"
    ],
    "table": "quote_lines",
-   "entity": ""
+   "entity": "",
+   "doc": "견적 품목. 나중에 제품 가격이 바뀌어도 견적은 그대로이도록 작성 시점의 값을 저장한다."
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteRepository",
@@ -389,7 +422,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.quote.Quote"
+   "entity": "com.example.b2bcrm.quote.Quote",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteService",
@@ -401,7 +435,8 @@
     "Service"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.QuoteStatus",
@@ -411,7 +446,8 @@
    "kind": "ENUM",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.SalesOrder",
@@ -424,7 +460,8 @@
     "Table"
    ],
    "table": "sales_orders",
-   "entity": ""
+   "entity": "",
+   "doc": "견적에서 전환된 주문. 견적 하나에 주문은 하나뿐이다."
   },
   {
    "id": "com.example.b2bcrm.quote.SalesOrderRepository",
@@ -434,7 +471,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.quote.SalesOrder"
+   "entity": "com.example.b2bcrm.quote.SalesOrder",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.ApprovalKeyRequest",
@@ -444,7 +482,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.ApprovalKeyResponse",
@@ -454,7 +493,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteApproveRequest",
@@ -464,7 +504,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteCreateRequest",
@@ -474,7 +515,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteCreateRequest.Line",
@@ -484,7 +526,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteResponse",
@@ -494,7 +537,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": "승인 키는 담지 않는다. 키는 발급 응답으로만 나간다."
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteResponse.Line",
@@ -504,7 +548,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.quote.dto.QuoteResponse.Approval",
@@ -514,7 +559,8 @@
    "kind": "RECORD",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.AppUser",
@@ -527,7 +573,8 @@
     "Table"
    ],
    "table": "app_users",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.AppUserRepository",
@@ -537,7 +584,8 @@
    "kind": "INTERFACE",
    "ann": [],
    "table": "",
-   "entity": "com.example.b2bcrm.user.AppUser"
+   "entity": "com.example.b2bcrm.user.AppUser",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.AppUserRole",
@@ -547,7 +595,8 @@
    "kind": "ENUM",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.UserController",
@@ -561,7 +610,8 @@
     "SuppressWarnings"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.UserService",
@@ -573,7 +623,8 @@
     "Service"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.dto.UserCreateRequest",
@@ -583,7 +634,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.dto.UserResponse",
@@ -593,7 +645,8 @@
    "kind": "CLASS",
    "ann": [],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   },
   {
    "id": "com.example.b2bcrm.user.mapper.UserMapper",
@@ -605,7 +658,8 @@
     "Component"
    ],
    "table": "",
-   "entity": ""
+   "entity": "",
+   "doc": ""
   }
  ],
  "methods": [
@@ -620,6 +674,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      12,
@@ -642,6 +697,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -655,6 +711,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -668,6 +725,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      47,
@@ -686,6 +744,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -699,6 +758,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -712,6 +772,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -725,6 +786,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      83,
@@ -747,6 +809,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -760,6 +823,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -773,6 +837,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -786,6 +851,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -799,6 +865,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -812,6 +879,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -825,6 +893,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -838,6 +907,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -851,6 +921,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -864,6 +935,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -877,6 +949,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -890,6 +963,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -903,6 +977,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -916,6 +991,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -929,6 +1005,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -942,6 +1019,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -955,6 +1033,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -968,6 +1047,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -981,6 +1061,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -994,6 +1075,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1007,6 +1089,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1020,6 +1103,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1033,6 +1117,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1046,6 +1131,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1059,6 +1145,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      29,
@@ -1085,6 +1172,7 @@
    "rejects": false,
    "abstract": false,
    "http": "GET /api/deals",
+   "doc": "",
    "missed": []
   },
   {
@@ -1098,6 +1186,7 @@
    "rejects": false,
    "abstract": false,
    "http": "GET /api/deals/{id}",
+   "doc": "",
    "missed": []
   },
   {
@@ -1111,6 +1200,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/deals",
+   "doc": "",
    "missed": []
   },
   {
@@ -1124,6 +1214,7 @@
    "rejects": false,
    "abstract": false,
    "http": "PUT /api/deals/{id}",
+   "doc": "",
    "missed": []
   },
   {
@@ -1137,6 +1228,7 @@
    "rejects": false,
    "abstract": false,
    "http": "PATCH /api/deals/{id}/move",
+   "doc": "",
    "missed": []
   },
   {
@@ -1150,6 +1242,7 @@
    "rejects": false,
    "abstract": false,
    "http": "DELETE /api/deals/{id}",
+   "doc": "",
    "missed": []
   },
   {
@@ -1163,6 +1256,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      32,
@@ -1201,6 +1295,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1214,6 +1309,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1227,6 +1323,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1240,6 +1337,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1253,6 +1351,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      76,
@@ -1279,6 +1378,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      89,
@@ -1305,6 +1405,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      119,
@@ -1323,6 +1424,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      128,
@@ -1341,6 +1443,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1354,6 +1457,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1367,6 +1471,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1380,6 +1485,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1393,6 +1499,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      168,
@@ -1451,6 +1558,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      184,
@@ -1477,6 +1585,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      191,
@@ -1503,6 +1612,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1516,6 +1626,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      201,
@@ -1534,6 +1645,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1547,6 +1659,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      15,
@@ -1577,6 +1690,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1590,6 +1704,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1603,6 +1718,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1616,6 +1732,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      35,
@@ -1638,6 +1755,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      40,
@@ -1668,6 +1786,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      10,
@@ -1694,6 +1813,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1707,6 +1827,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      15,
@@ -1737,6 +1858,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      22,
@@ -1799,6 +1921,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      90,
@@ -1865,6 +1988,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1878,6 +2002,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1891,6 +2016,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1904,6 +2030,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1917,6 +2044,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1930,6 +2058,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1943,6 +2072,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1956,6 +2086,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1969,6 +2100,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1982,6 +2114,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -1995,6 +2128,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2008,6 +2142,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2021,6 +2156,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2034,6 +2170,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2047,6 +2184,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2060,6 +2198,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2073,6 +2212,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2086,6 +2226,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2099,6 +2240,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2112,6 +2254,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2125,6 +2268,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2138,6 +2282,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2151,6 +2296,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2164,6 +2310,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2177,6 +2324,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2190,6 +2338,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2203,6 +2352,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2216,6 +2366,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2229,6 +2380,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2242,6 +2394,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2255,6 +2408,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2268,6 +2422,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2281,6 +2436,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2294,6 +2450,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2307,6 +2464,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2320,6 +2478,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2333,6 +2492,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2346,6 +2506,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2359,6 +2520,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2372,6 +2534,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2385,6 +2548,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2398,6 +2562,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2411,6 +2576,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2424,6 +2590,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2437,6 +2604,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2450,6 +2618,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2463,6 +2632,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2476,6 +2646,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2489,6 +2660,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2502,6 +2674,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2515,6 +2688,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2528,6 +2702,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2541,6 +2716,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2554,6 +2730,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2567,6 +2744,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2580,6 +2758,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2593,6 +2772,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2606,6 +2786,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2619,6 +2800,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2632,6 +2814,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2645,6 +2828,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2658,6 +2842,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2671,6 +2856,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2684,6 +2870,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2697,6 +2884,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2710,6 +2898,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2723,6 +2912,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2736,6 +2926,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2749,6 +2940,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2762,6 +2954,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2775,6 +2968,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2788,6 +2982,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2801,6 +2996,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2814,6 +3010,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2827,6 +3024,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2840,6 +3038,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2853,6 +3052,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2866,6 +3066,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2879,6 +3080,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2892,6 +3094,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2905,6 +3108,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      15,
@@ -2931,6 +3135,7 @@
    "rejects": false,
    "abstract": false,
    "http": "GET /api/notifications",
+   "doc": "",
    "missed": []
   },
   {
@@ -2944,6 +3149,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2957,6 +3163,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -2970,6 +3177,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      16,
@@ -2996,6 +3204,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "주문이 커밋된 뒤 별도 스레드에서 실행된다. 여기서 실패해도 주문은 유지된다.",
    "missed": []
   },
   {
@@ -3009,6 +3218,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3022,6 +3232,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3035,6 +3246,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      20,
@@ -3065,6 +3277,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3078,6 +3291,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3091,6 +3305,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3104,6 +3319,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      46,
@@ -3142,6 +3358,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "수량이 속한 구간의 단가. 구간 단가는 초과분이 아니라 전체 수량에 적용된다.",
    "missed": []
   },
   {
@@ -3155,6 +3372,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3168,6 +3386,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3181,6 +3400,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3194,6 +3414,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3207,6 +3428,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3220,6 +3442,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      14,
@@ -3246,6 +3469,7 @@
    "rejects": false,
    "abstract": false,
    "http": "GET /api/products",
+   "doc": "",
    "missed": []
   },
   {
@@ -3259,6 +3483,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      12,
@@ -3285,6 +3510,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3298,6 +3524,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3311,6 +3538,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3324,6 +3552,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3337,6 +3566,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      14,
@@ -3363,6 +3593,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      20,
@@ -3413,6 +3644,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      31,
@@ -3439,6 +3671,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      37,
@@ -3457,6 +3690,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      13,
@@ -3483,6 +3717,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3496,6 +3731,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3509,6 +3745,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3522,6 +3759,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3535,6 +3773,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3548,6 +3787,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3561,6 +3801,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3574,6 +3815,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3587,6 +3829,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3600,6 +3843,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3613,6 +3857,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3626,6 +3871,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3639,6 +3885,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3652,6 +3899,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3665,6 +3913,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3678,6 +3927,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "발급된 키와 일치할 때만 승인한다.",
    "missed": []
   },
   {
@@ -3691,6 +3941,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3704,6 +3955,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3717,6 +3969,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3730,6 +3983,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      26,
@@ -3756,6 +4010,7 @@
    "rejects": false,
    "abstract": false,
    "http": "GET /api/quotes",
+   "doc": "",
    "missed": []
   },
   {
@@ -3769,6 +4024,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/quotes",
+   "doc": "",
    "missed": []
   },
   {
@@ -3782,6 +4038,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/quotes/{id}/test-approval-key",
+   "doc": "",
    "missed": []
   },
   {
@@ -3795,6 +4052,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/quotes/{id}/approvals",
+   "doc": "",
    "missed": []
   },
   {
@@ -3808,6 +4066,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/quotes/{id}/order",
+   "doc": "",
    "missed": []
   },
   {
@@ -3821,6 +4080,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3834,6 +4094,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3847,6 +4108,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3860,6 +4122,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3873,6 +4136,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3886,6 +4150,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3899,6 +4164,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3912,6 +4178,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3925,6 +4192,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3938,6 +4206,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -3951,6 +4220,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "승인과 주문이 동시에 들어와도 하나씩 처리되도록 견적을 잠근다.",
    "missed": []
   },
   {
@@ -3964,6 +4234,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      41,
@@ -4010,6 +4281,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4023,6 +4295,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4036,6 +4309,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "개발환경용: 담당자를 대신해 승인 키를 발급한다. 다시 발급하면 이전 키는 쓸 수 없다.",
    "missed": [
     [
      70,
@@ -4054,6 +4328,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4067,6 +4342,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4080,6 +4356,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4093,6 +4370,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "같은 제품이 여러 줄이면 합쳐서 합계 수량의 단가를 적용한다.",
    "missed": []
   },
   {
@@ -4106,6 +4384,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4119,6 +4398,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4132,6 +4412,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      134,
@@ -4150,6 +4431,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4163,6 +4445,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4176,6 +4459,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4189,6 +4473,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4202,6 +4487,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      52,
@@ -4220,6 +4506,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4233,6 +4520,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      37,
@@ -4255,6 +4543,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      41,
@@ -4273,6 +4562,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4286,6 +4576,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      49,
@@ -4308,6 +4599,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4321,6 +4613,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      57,
@@ -4343,6 +4636,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4356,6 +4650,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      65,
@@ -4378,6 +4673,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      69,
@@ -4396,6 +4692,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4409,6 +4706,7 @@
    "rejects": false,
    "abstract": true,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4422,6 +4720,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      20,
@@ -4448,6 +4747,7 @@
    "rejects": false,
    "abstract": false,
    "http": "POST /api/users",
+   "doc": "",
    "missed": [
     [
      26,
@@ -4478,6 +4778,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      16,
@@ -4508,6 +4809,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      22,
@@ -4542,6 +4844,7 @@
    "rejects": true,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      36,
@@ -4560,6 +4863,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": []
   },
   {
@@ -4573,6 +4877,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      47,
@@ -4607,6 +4912,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      54,
@@ -4653,6 +4959,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      17,
@@ -4671,6 +4978,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      21,
@@ -4693,6 +5001,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      25,
@@ -4711,6 +5020,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      29,
@@ -4733,6 +5043,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      11,
@@ -4767,6 +5078,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      18,
@@ -4785,6 +5097,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      22,
@@ -4803,6 +5116,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      26,
@@ -4821,6 +5135,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      13,
@@ -4855,6 +5170,7 @@
    "rejects": false,
    "abstract": false,
    "http": "",
+   "doc": "",
    "missed": [
     [
      21,

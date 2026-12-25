@@ -1,0 +1,124 @@
+name: Impact tests
+
+# PR이 바꾼 코드와 연결된 테스트만 골라 실행하고 결과를 PR 댓글로 보여준다.
+# 전체 테스트는 test.yml이 따로 실행한다.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: impact-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    outputs:
+      map-url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: playwright/requirements.txt
+      - name: Install Python and Playwright dependencies
+        run: |
+          python -m pip install -r playwright/requirements.txt
+          python -m playwright install --with-deps chromium
+      # PR에서는 병합 커밋의 첫 부모가 기준 브랜치다.
+      - name: Find base commit
+        id: base
+        run: echo "sha=$(git rev-parse ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'HEAD' }})" >> "$GITHUB_OUTPUT"
+      # master에 병합될 때 저장한 지도를 PR이 재사용한다.
+      - name: Restore base map
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: impact-map/.cache/base
+          key: impact-map-${{ steps.base.outputs.sha }}-${{ hashFiles('impact-map/impactmap.py', 'impact-map/impactmap_plugin.py', 'impact-map/java/*.java') }}
+      - name: Build base map
+        if: steps.cache.outputs.cache-hit != 'true' || github.event_name == 'push'
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          head=$(git rev-parse HEAD)
+          git checkout --quiet --detach "$BASE"
+          git checkout --quiet "$head" -- impact-map
+          python impact-map/impactmap.py map
+          mkdir -p impact-map/.cache/base
+          cp impact-map/map.json impact-map/.cache/base/map.json
+          if [ "$head" != "$BASE" ]; then git checkout --quiet --force "$head"; fi
+      - name: Run affected tests
+        if: github.event_name == 'pull_request'
+        run: |
+          cp impact-map/.cache/base/map.json impact-map/map.json
+          python impact-map/impactmap.py test --summary "$RUNNER_TEMP/summary.md"
+      - name: Show summary
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          if [ ! -f "$RUNNER_TEMP/summary.md" ]; then
+            printf '## ❌ 영향받는 테스트를 실행하지 못했습니다\n\n빌드나 앱 시작에 실패했을 수 있습니다. 실행 로그를 확인하세요.\n' > "$RUNNER_TEMP/summary.md"
+          fi
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload summary
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: impact-summary
+          path: ${{ runner.temp }}/summary.md
+      - name: Upload map
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: impact-map
+          path: impact-map/map.html
+
+  # PR의 코드를 실행하지 않는 작업에만 쓰기 권한을 준다. 포크 PR에는 권한이 없어 실행 요약만 남는다.
+  comment:
+    needs: impact
+    if: always() && needs.impact.result != 'cancelled' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download summary
+        uses: actions/download-artifact@v4
+        with:
+          name: impact-summary
+      - name: Update PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          MAP_URL: ${{ needs.impact.outputs.map-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo '<!-- impact-map -->'
+            cat summary.md
+            echo
+            if [ -n "$MAP_URL" ]; then echo "[이 변경을 표시한 연결 지도 내려받기]($MAP_URL) · [실행 로그]($RUN_URL)"; else echo "[실행 로그]($RUN_URL)"; fi
+          } > body.md
+          id=$(gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- impact-map -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md
+          else
+            gh api --silent "$COMMENTS" -F body=@body.md
+          fi
