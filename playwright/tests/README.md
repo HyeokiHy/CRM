@@ -9,16 +9,24 @@
 ```text
 playwright/tests/
 ├── api/
-│   └── test_deals_api.py
+│   ├── test_deals_api.py
+│   ├── test_notifications_api.py
+│   ├── test_quotes_api.py
+│   └── test_users_api.py
 ├── conftest.py
 ├── data/
-│   └── deal_test_data.py
+│   ├── deal_test_data.py
+│   └── quote_api.py
 ├── pages/
 │   ├── crm_board_page.py
-│   └── deal_dialog.py
+│   ├── deal_dialog.py
+│   └── quote_dialog.py
 ├── test_smoke.py
 ├── test_registration_validation.py
-└── test_deal_stage_transition.py
+├── test_deal_stage_transition.py
+├── test_order_notification.py
+├── test_quote_order.py
+└── test_user_creation.py
 ```
 
 `pages/`는 반복되는 UI 상호작용과 locator를 관리합니다. `data/`는 재사용할 테스트 payload를 관리합니다. 각 테스트 파일은 business behavior와 assertion을 담당합니다.
@@ -33,9 +41,13 @@ playwright/tests/
 - **Award → Closed**: 비소유자를 거부하고 Deal owner를 허용하는지 검증합니다.
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
+- **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 비밀번호나 방향이 잘못되면 거부합니다.
+- **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
 - **Quote API**: 수량 구간별 단가, 승인 키의 유효 범위, 중복 주문과 견적이 있는 Deal의 삭제 거부를 검증합니다.
 - **Order notification**: 주문이 확정될 때만 Deal 담당자에게 알림이 하나 생기는지 검증합니다.
 - **Quote → Order**: 견적 화면에서 승인이 필요 없는 제품과 필요한 제품을 주문까지 진행합니다.
+
+각 테스트 함수의 docstring 첫 줄은 [연결 지도](../../impact-map/README.md#테스트-이름)와 PR 댓글에 표시되는 이름입니다.
 
 ## Business Rule Mapping
 
@@ -54,7 +66,7 @@ playwright/tests/
 
 `newDeal()`은 UUID suffix가 포함된 company name을 생성합니다. 테스트가 서로의 카드를 선택하거나 동일 resource를 덮어쓰는 일을 방지합니다.
 
-현재 UI E2E 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. Deal API 테스트는 `finally`에서 생성한 resource를 삭제합니다. 견적이 있는 Deal은 삭제할 수 없으므로 견적 테스트의 데이터는 남습니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
+현재 UI E2E 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. Deal API 테스트는 `finally`에서 생성한 resource를 삭제합니다. 견적이 있는 Deal은 삭제할 수 없으므로 견적 테스트의 데이터는 남습니다. 사용자를 삭제하는 API가 없어 생성한 사용자도 남습니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
 
 ## 테스트 실행
 

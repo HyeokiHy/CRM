@@ -1,3 +1,4 @@
+import pytest
 from playwright.sync_api import APIRequestContext
 
 from data.deal_test_data import newDeal
@@ -6,6 +7,7 @@ from data.deal_test_data import newDeal
 def test_deals_api_supports_create_read_update_and_delete(
     apiRequestContext: APIRequestContext,
 ) -> None:
+    """영업기회를 등록, 조회, 수정, 삭제할 수 있다"""
     deal = newDeal()
     dealId = None
     try:
@@ -46,6 +48,7 @@ def test_deals_api_supports_create_read_update_and_delete(
 def test_move_api_rejects_registration_without_positive_budget(
     apiRequestContext: APIRequestContext,
 ) -> None:
+    """예산이 0이면 API에서도 Access로 이동할 수 없다"""
     deal = newDeal(value=0)
     created = apiRequestContext.post("/api/deals", data=deal.apiPayload())
     assert created.status == 201
@@ -65,5 +68,61 @@ def test_move_api_rejects_registration_without_positive_budget(
         assert retrieved.status == 200
         assert retrieved.json()["stageCode"] == "REGISTRATION"
         assert retrieved.json()["probability"] == 10
+    finally:
+        apiRequestContext.delete(f"/api/deals/{dealId}")
+
+
+@pytest.mark.parametrize(
+    ("stage", "previousStage", "probability"),
+    [
+        ("CLOSED", "AWARD", 75),
+        ("AWARD", "GO_NO_GO", 25),
+        ("GO_NO_GO", "ACCESS", 45),
+        ("ACCESS", "REGISTRATION", 10),
+        ("REGISTRATION", "REGISTRATION", 10),
+    ],
+)
+def test_move_back_returns_to_previous_stage(
+    apiRequestContext: APIRequestContext, stage: str, previousStage: str, probability: int,
+) -> None:
+    """{stage}에서 되돌리면 {previousStage}, 확률 {probability}%가 된다"""
+    created = apiRequestContext.post(
+        "/api/deals", data=newDeal(stage=stage, probability=99).apiPayload(),
+    )
+    assert created.status == 201
+    dealId = created.json()["id"]
+    try:
+        moved = apiRequestContext.patch(
+            f"/api/deals/{dealId}/move",
+            data={"direction": "back", "username": "J. Kim", "password": "password"},
+        )
+        assert moved.status == 200
+        saved = apiRequestContext.get(f"/api/deals/{dealId}").json()
+        assert (saved["stageCode"], saved["probability"]) == (previousStage, probability)
+    finally:
+        apiRequestContext.delete(f"/api/deals/{dealId}")
+
+
+@pytest.mark.parametrize(
+    ("case", "direction", "password", "status"),
+    [("비밀번호가 틀리면", "back", "wrong", 401), ("방향이 잘못되면", "sideways", "password", 400)],
+    ids=["wrong-password", "unknown-direction"],
+)
+def test_rejected_move_keeps_stage(
+    apiRequestContext: APIRequestContext, case: str, direction: str, password: str, status: int,
+) -> None:
+    """{case} 단계 이동을 거부하고 상태를 유지한다"""
+    created = apiRequestContext.post(
+        "/api/deals", data=newDeal(stage="ACCESS", probability=45).apiPayload(),
+    )
+    assert created.status == 201
+    dealId = created.json()["id"]
+    try:
+        rejected = apiRequestContext.patch(
+            f"/api/deals/{dealId}/move",
+            data={"direction": direction, "username": "J. Kim", "password": password},
+        )
+        assert rejected.status == status
+        assert apiRequestContext.get(f"/api/deals/{dealId}").json()["stageCode"] == "ACCESS"
     finally:
         apiRequestContext.delete(f"/api/deals/{dealId}")

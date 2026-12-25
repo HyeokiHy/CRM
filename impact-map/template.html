@@ -117,7 +117,7 @@ const list=()=>{const q=$('q').value.trim().toLowerCase(),gap=$('gap').checked,o
   +cap('API',D.nodes.filter(n=>n.col==='api'&&ok('node',n.id)&&hit(n.name)).map(n=>row('node',n.id)))
   +cap('서비스와 규칙',D.nodes.filter(n=>n.col!=='api'&&ok('node',n.id)&&hit(n.label,n.code,n.doc)).map(n=>row('node',n.id,n.label&&n.code)))
   +cap('객체',D.objs.filter(o=>ok('obj',o.id)&&hit(o.name,o.table,o.doc)).map(o=>row('obj',o.id,o.table+' 테이블')))
-  +cap('테스트',D.tests.map((t,i)=>i).filter(i=>ok('test',i)&&hit(D.tests[i].name,D.tests[i].file)).map(i=>row('test',i)))}
+  +cap('테스트',D.tests.map((t,i)=>i).filter(i=>ok('test',i)&&hit(D.tests[i].name,D.tests[i].id)).map(i=>row('test',i)))}
  $('list').innerHTML=h||'<p class="s">맞는 항목이 없습니다.</p>';
  $('list').querySelectorAll('.row').forEach(b=>b.setAttribute('aria-current',b.dataset.go===cur))};
 
@@ -169,11 +169,11 @@ const views={
   return head([areaLink(o.area)],o.name,[esc(o.doc),`${src(o.file,o.line)} ${esc(o.table)} 테이블`,...ops.map(([k,l])=>`${k}: ${few(l.map(p=>esc(p.name))).join(', ')}`)])
   +flow([...ps.map(p=>'proc:'+p.id),...uniq(ps.flatMap(p=>p.methods)).filter(m=>u.includes(m)).map(m=>'node:'+m),'obj:'+id],'obj:'+id)+`<div class="two">${testBox(testsOf('obj',id),'이 객체를 거치는 테스트')}</div>`},
  test(id){const i=+id,t=D.tests[i],ps=D.procs.filter(p=>p.tests.includes(i)),ran=new Set(D.nodes.filter(n=>n.tests.includes(i)).map(n=>n.id));
-  const it=pathItems(ps,ran);return head(['테스트'],t.name,[`${t.kind} 테스트, ${src(t.file)}`,`프로세스 ${ps.length}개를 거칩니다.`])+(it.length?flow([...it,...addObjs([...ran])]):'')},
+  const it=pathItems(ps,ran);return head(['테스트'],t.name,[`${t.kind} 테스트, ${src(t.file)} <code>${soft(t.code)}</code>`,`프로세스 ${ps.length}개를 거칩니다.`])+(it.length?flow([...it,...addObjs([...ran])]):'')},
  change(){const c=D.change,keep=up(c.nodes),ps=D.procs.filter(p=>c.procs.includes(p.id)),ids=Object.keys(c.tests);
-  const t=D.tests.map((_,i)=>i).filter(i=>ids.includes(D.tests[i].id)||ids.includes(D.tests[i].file)),ed=new Set(c.changed.map(x=>node[x]?'node:'+x:'obj:'+x));
+  const t=D.tests.map((_,i)=>i).filter(i=>ids.includes(D.tests[i].id)||ids.includes(D.tests[i].file)),fresh=ids.filter(i=>!D.tests.some(x=>x.id===i||x.file===i)),ed=new Set(c.changed.map(x=>node[x]?'node:'+x:'obj:'+x));
   const items=[...pathItems(ps,keep),...c.objs.map(o=>'obj:'+o)];
-  return head([],'이번 변경의 영향',[few(c.files.map(f=>`<code>${esc(f).replace(/\//g,'/<wbr>')}</code>`)).join('<br>'),...few(c.notes.map(esc))])+(items.length?flow(items,null,ed):'')
+  return head([],'이번 변경의 영향',[few(c.files.map(f=>`<code>${esc(f).replace(/\//g,'/<wbr>')}</code>`)).join('<br>'),...few(c.notes.map(esc)),fresh.length&&'지도에 아직 없는 새 테스트: '+few(fresh.map(esc)).join(', ')])+(items.length?flow(items,null,ed):'')
   +`<div class="two">${testBox(t,'실행할 테스트')}<section><h3><b>${ps.length}</b>영향받는 프로세스</h3>${cutList(ps.map(p=>`<li>${go('proc',p.id,'',esc(p.name))}<span>${esc(area[p.area].name)}</span></li>`),'procs')}</section></div>`},
  home(){const g=D.procs.filter(p=>!p.tests.length);
   return `<div class="head"><h2>무엇을 살펴볼까요?</h2><p class="s">업무 프로세스를 고르면 어떤 API, 규칙, 객체를 거치는지 보여줍니다. ${D.procs.length}개 중 ${g.length?`${g.length}개는 테스트가 없습니다(점선).`:'테스트가 없는 것은 없습니다.'}</p></div>

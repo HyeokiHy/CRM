@@ -17,6 +17,17 @@ python3 impact-map/impactmap.py test   # 영향받는 테스트만 실행
 `map.html`을 브라우저로 엽니다. 업무 영역에서 프로세스를 고르거나 검색하면 그 항목과 이어진 것만 그립니다.
 항목마다 주소가 있어(`map.html#process-order`) 특정 화면을 바로 열 수 있습니다.
 
+### 테스트 이름
+
+테스트 함수의 docstring 첫 줄이 지도와 PR 댓글에 이름으로 나옵니다. 없으면 함수 이름을 씁니다.
+`{이름}`은 `parametrize` 값으로 바뀝니다. 바꾼 이름은 `map`을 다시 실행하면 반영됩니다.
+
+```python
+@pytest.mark.parametrize(("quantity", "unitPrice"), [(1, 120), (50, 110)])
+def test_unit_price_follows_quantity_tier(quantity, unitPrice):
+    """수량 {quantity}개의 단가는 ${unitPrice}이다"""
+```
+
 ## PR에서 자동 실행
 
 `.github/workflows/impact.yml`이 PR의 기준 커밋으로 지도를 만들고, 영향받는 테스트만 실행해 결과를 PR 댓글 하나에 갱신합니다.

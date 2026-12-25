@@ -12,6 +12,7 @@ def test_registration_blocks_submission_when_required_field_is_empty(
     dealDialog: DealDialog,
     requiredLabel: str,
 ) -> None:
+    """필수 항목이 비어 있으면 등록할 수 없다: {requiredLabel}"""
     deal = newDeal()
     crmBoardPage.newDealButton().click()
     dealDialog.fillDeal(deal.formValues())
@@ -29,6 +30,7 @@ def test_registration_creates_valid_deal_and_shows_it_on_board(
     crmBoardPage: CrmBoardPage,
     dealDialog: DealDialog,
 ) -> None:
+    """등록한 영업기회가 보드에 나타난다"""
     deal = newDeal()
     crmBoardPage.newDealButton().click()
     dealDialog.fillDeal(deal.formValues())

@@ -10,6 +10,7 @@ def test_deal_owner_sees_order_notification(
     apiRequestContext: APIRequestContext,
     crmBoardPage: CrmBoardPage,
 ) -> None:
+    """담당자가 알림 화면에서 주문 알림을 본다"""
     deal = newDeal(owner="S. Lee")
     quoteId = createQuote(apiRequestContext, deal, "PKG-100", 50)["id"]
     assert apiRequestContext.post(f"/api/quotes/{quoteId}/order").status == 200

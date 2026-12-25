@@ -47,6 +47,7 @@ def order(api: APIRequestContext, quoteId: int) -> APIResponse:
 def test_unit_price_follows_quantity_tier(
     requestQuote: Callable[..., APIResponse], quantity: int, unitPrice: int,
 ) -> None:
+    """수량 {quantity}개의 단가는 ${unitPrice}이다"""
     created = requestQuote(("PKG-100", quantity))
 
     assert created.status == 201
@@ -58,6 +59,7 @@ def test_unit_price_follows_quantity_tier(
 def test_repeated_product_is_priced_by_combined_quantity(
     requestQuote: Callable[..., APIResponse],
 ) -> None:
+    """같은 제품을 여러 줄에 넣으면 합산 수량으로 단가를 정한다"""
     quote = requestQuote(("PKG-100", 30), ("SAF-100", 1), ("PKG-100", 20)).json()
 
     assert [(line["sku"], line["quantity"], line["unitPrice"]) for line in quote["lines"]] == [
@@ -73,6 +75,7 @@ def test_quote_rejects_quantity_out_of_range(
     dealId: int,
     quantities: tuple[int, ...],
 ) -> None:
+    """허용 범위를 벗어난 수량으로 견적을 만들 수 없다: {quantities}"""
     assert requestQuote(*(("PKG-100", quantity) for quantity in quantities)).status == 400
     assert apiRequestContext.get(f"/api/quotes?dealId={dealId}").json() == []
 
@@ -80,6 +83,7 @@ def test_quote_rejects_quantity_out_of_range(
 def test_order_requires_every_family_approval(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
 ) -> None:
+    """필요한 제품군 승인을 모두 받아야 주문할 수 있다"""
     quote = requestQuote(("PKG-100", 1), ("AUT-200", 1), ("ENE-300", 1)).json()
     quoteId = quote["id"]
     assert quote["status"] == "APPROVAL_REQUIRED"
@@ -105,6 +109,7 @@ def test_order_requires_every_family_approval(
 def test_approval_key_only_works_for_its_quote_family_and_latest_issue(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
 ) -> None:
+    """승인 키는 해당 견적과 제품군에서 마지막에 발급한 것만 유효하다"""
     first = requestQuote(("AUT-200", 1), ("ENE-300", 1)).json()["id"]
     second = requestQuote(("ENE-300", 1)).json()["id"]
     assert approve(apiRequestContext, second, "ENERGY", "not-issued").status == 403
@@ -122,6 +127,7 @@ def test_approval_key_only_works_for_its_quote_family_and_latest_issue(
 def test_quote_response_does_not_expose_issued_key(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse], dealId: int,
 ) -> None:
+    """견적 조회 결과에 승인 키가 노출되지 않는다"""
     key = issueKey(apiRequestContext, requestQuote(("ENE-300", 1)).json()["id"], "ENERGY")
 
     assert key not in apiRequestContext.get(f"/api/quotes?dealId={dealId}").text()
@@ -130,6 +136,7 @@ def test_quote_response_does_not_expose_issued_key(
 def test_quote_can_be_ordered_only_once(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
 ) -> None:
+    """견적 하나는 한 번만 주문할 수 있다"""
     quoteId = requestQuote(("PKG-100", 1)).json()["id"]
 
     assert order(apiRequestContext, quoteId).status == 200
@@ -139,6 +146,7 @@ def test_quote_can_be_ordered_only_once(
 def test_approval_is_rejected_for_family_that_does_not_need_it(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
 ) -> None:
+    """승인이 필요 없는 제품군에는 승인 키를 발급하지 않는다"""
     quoteId = requestQuote(("PKG-100", 1)).json()["id"]
 
     issued = apiRequestContext.post(
@@ -150,6 +158,7 @@ def test_approval_is_rejected_for_family_that_does_not_need_it(
 def test_deal_with_quote_cannot_be_deleted(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse], dealId: int,
 ) -> None:
+    """견적이 있는 영업기회는 삭제할 수 없다"""
     assert requestQuote(("PKG-100", 1)).status == 201
 
     assert apiRequestContext.delete(f"/api/deals/{dealId}").status == 409

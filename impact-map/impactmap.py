@@ -288,8 +288,10 @@ def cmd_test(a):
         with app(build()) as url:
             code = pytest(url, [*r["tests"], f"--junitxml={junit}"])
         if junit.exists():
-            results = {f"{c.get('classname')}::{c.get('name')}": c.find("failure") is None and c.find("error") is None
-                       for c in ET.parse(junit).iter("testcase")}
+            for c in ET.parse(junit).iter("testcase"):
+                name = f"{c.get('classname')}::{c.get('name')}"
+                title = next((p.get("value") for p in c.iter("property") if p.get("name") == "title"), "")
+                results[name] = (title, c.find("failure") is None and c.find("error") is None)
     else:
         print("\n실행할 테스트가 없습니다.")
     if a.summary:
@@ -302,7 +304,9 @@ def summary(d, r, code, results):
     config = json.loads((HERE / "processes.json").read_text("utf-8"))
     names = {p["id"]: p["name"] for p in config["processes"]}
     clean = lambda s: s.replace("|", "\\|").replace("`", "'").replace("<", "&lt;").replace("@", "@\u200b")
-    failed = [t for t, ok in results.items() if not ok]
+    failed = [(t, title) for t, (title, ok) in results.items() if not ok]
+    titles = {t["id"]: t.get("title") for t in d["tests"]}
+    label = lambda t, title: f"{clean(title)}<br>`{clean(t)}`" if title else f"`{clean(t)}`"
     picked = len(results) or len(r["tests"])
     if not r["tests"]:
         head = "이 변경과 연결된 테스트가 없습니다"
@@ -312,14 +316,14 @@ def summary(d, r, code, results):
         head = f"✅ 영향받는 테스트 {picked}개 통과"
     out = [f"## {head}", "", f"기준 커밋 `{d['commit'][:8]}`의 테스트 {len(d['tests'])}개 가운데 " + ("이 변경과 연결된 것을 골라 실행했습니다." if r["tests"] else "실행할 것이 없었습니다. 전체 테스트는 따로 실행됩니다.")]
     if failed:
-        out += ["", "**실패한 테스트**", *[f"- `{clean(t)}`" for t in failed[:50]]]
+        out += ["", "**실패한 테스트**", *[f"- {label(t, title)}" for t, title in failed[:50]]]
     if r["procs"]:
         out += ["", "**영향받는 업무 프로세스**: " + ", ".join(clean(names[p]) for p in r["procs"])]
     if r["notes"]:
         out += ["", "**확인할 점**", *[f"- {clean(n)}" for n in r["notes"]]]
     if r["tests"]:
         out += ["", "<details><summary>실행한 테스트와 이유</summary>", "", "| 테스트 | 이유 |", "|---|---|"]
-        out += [f"| `{clean(t.replace(TESTS, ''))}` | {clean(', '.join(why))} |" for t, why in list(r["tests"].items())[:100]]
+        out += [f"| {label(t.replace(TESTS, ''), titles.get(t))} | {clean(', '.join(why))} |" for t, why in list(r["tests"].items())[:100]]
         out += ["", *([f"외 {len(r['tests']) - 100}개", ""] if len(r["tests"]) > 100 else []), "</details>"]
     return "\n".join(out) + "\n"
 
@@ -434,7 +438,7 @@ def render(d, change):
     repo = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?\s*$", remote)
     view = {"commit": d["commit"][:8], "source": f"https://github.com/{repo[1]}/blob/{d['commit']}/" if repo else "", "areas": areas, "procs": procs, "nodes": nodes, "change": change,
             "objs": [{"id": i, "name": i.rsplit(".", 1)[-1], "area": area(i), "doc": t["doc"], "table": t["table"], "file": SRC + t["file"], "line": t["start"]} for i, t in objects.items()],
-            "tests": [{"id": t["id"], "name": doc(t["id"]).replace("_", " "), "kind": "화면" if t["browser"] else "API", "file": t["id"].split("::")[0]} for t in d["tests"]]}
+            "tests": [{"id": t["id"], "name": t.get("title") or doc(t["id"]).replace("_", " "), "code": t["id"].split("::")[1], "kind": "화면" if t["browser"] else "API", "file": t["id"].split("::")[0]} for t in d["tests"]]}
     html = (HERE / "template.html").read_text("utf-8")
     (HERE / "map.html").write_text(html.replace("/*DATA*/null", json.dumps(view, ensure_ascii=False).replace("<", "\\u003c")), "utf-8")
     return change["procs"] if change else []

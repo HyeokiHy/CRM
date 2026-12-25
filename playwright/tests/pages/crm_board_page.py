@@ -1,4 +1,4 @@
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Dialog, Locator, Page, expect
 
 
 class CrmBoardPage:
@@ -32,6 +32,19 @@ class CrmBoardPage:
     def setCurrentUser(self, username: str, password: str) -> None:
         self.page.get_by_label("User", exact=True).fill(username)
         self.page.get_by_label("Password", exact=True).fill(password)
+
+    def createUser(self) -> str:
+        """사용자 생성을 누르고 알림창의 메시지를 돌려준다."""
+        messages: list[str] = []
+
+        def accept(dialog: Dialog) -> None:
+            messages.append(dialog.message)
+            dialog.accept()
+
+        self.page.once("dialog", accept)
+        with self.page.expect_event("dialog"):
+            self.page.get_by_role("button", name="Create User", exact=True).click()
+        return messages[0]
 
     def expectDealInStage(self, stageName: str, company: str) -> None:
         expect(self.dealCard(stageName, company)).to_have_count(1)
