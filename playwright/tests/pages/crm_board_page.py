@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from playwright.sync_api import Dialog, Locator, Page, expect
 
 
@@ -34,7 +36,12 @@ class CrmBoardPage:
         self.page.get_by_label("Password", exact=True).fill(password)
 
     def createUser(self) -> str:
-        """사용자 생성을 누르고 알림창의 메시지를 돌려준다."""
+        return self.alertAfter(
+            lambda: self.page.get_by_role("button", name="Create User", exact=True).click()
+        )
+
+    def alertAfter(self, action: Callable[[], None]) -> str:
+        """action을 실행하고 알림창의 메시지를 돌려준다."""
         messages: list[str] = []
 
         def accept(dialog: Dialog) -> None:
@@ -43,7 +50,7 @@ class CrmBoardPage:
 
         self.page.once("dialog", accept)
         with self.page.expect_event("dialog"):
-            self.page.get_by_role("button", name="Create User", exact=True).click()
+            action()
         return messages[0]
 
     def expectDealInStage(self, stageName: str, company: str) -> None:

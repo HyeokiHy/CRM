@@ -19,7 +19,6 @@ public class DealMapper {
         deal.setCompany(request.getCompany().trim());
         deal.setContact(request.getContact().trim());
         deal.setOwner(request.getOwner().trim());
-        deal.setStage(request.getStage());
         deal.setValue(request.getValue());
         deal.setProbability(request.getProbability());
         deal.setPriority(request.getPriority());

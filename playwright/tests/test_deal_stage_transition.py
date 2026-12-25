@@ -163,3 +163,45 @@ def test_deal_can_be_moved_back_until_first_stage(
     expect(
         crmBoardPage.dealCard("Registration", deal.company).get_by_role("button", name="Prev", exact=True)
     ).to_be_disabled()
+
+
+def test_rejected_move_shows_reason(
+    page: Page,
+    crmBoardPage: CrmBoardPage,
+    dealDialog: DealDialog,
+) -> None:
+    """단계 이동이 거부되면 화면에 이유를 보여준다"""
+    deal = newDeal(owner="J. Kim", stage="AWARD", probability=75)
+    createDeal(page, crmBoardPage, dealDialog, deal)
+    crmBoardPage.setCurrentUser("S. Lee", "password")
+
+    message = crmBoardPage.alertAfter(lambda: crmBoardPage.moveDeal("Award", deal.company, "next"))
+
+    assert message == "Only the deal owner or an admin can close an Award deal."
+    crmBoardPage.expectDealInStage("Award", deal.company)
+
+
+def test_edit_form_locks_stage_but_saves_other_fields(
+    page: Page,
+    crmBoardPage: CrmBoardPage,
+    dealDialog: DealDialog,
+) -> None:
+    """수정 화면에서 단계는 잠기고 다른 항목은 저장된다"""
+    deal = newDeal(stage="ACCESS", probability=45)
+    createDeal(page, crmBoardPage, dealDialog, deal)
+
+    crmBoardPage.dealCard("Access", deal.company).get_by_role(
+        "button", name=deal.company, exact=False,
+    ).click()
+    expect(dealDialog.stage()).to_be_disabled()
+    expect(dealDialog.stage()).to_have_value("ACCESS")
+    expect(dealDialog.stage()).to_have_accessible_description(
+        "To change the stage, use Prev or Next on the board."
+    )
+    dealDialog.field("Next action").fill("Updated action")
+    dealDialog.submit()
+
+    dealDialog.expectClosed()
+    expect(crmBoardPage.dealCard("Access", deal.company)).to_contain_text("Updated action")
+    crmBoardPage.newDealButton().click()
+    expect(dealDialog.stage()).to_be_enabled()

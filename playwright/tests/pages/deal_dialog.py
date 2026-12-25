@@ -14,6 +14,9 @@ class DealDialog:
     def field(self, label: str) -> Locator:
         return self.dialog.get_by_label(label, exact=True)
 
+    def stage(self) -> Locator:
+        return self.dialog.get_by_role("combobox", name="Stage", exact=True)
+
     def fillDeal(self, values: dict[str, str]) -> None:
         fieldLabels = {
             "company": "Company", "contact": "Contact", "owner": "Owner",
@@ -23,9 +26,7 @@ class DealDialog:
         }
         for fieldName, label in fieldLabels.items():
             self.field(label).fill(values[fieldName])
-        self.dialog.get_by_role("combobox", name="Stage", exact=True).select_option(
-            values["stage"]
-        )
+        self.stage().select_option(values["stage"])
         self.dialog.get_by_role("combobox", name="Priority", exact=True).select_option(
             values["priority"]
         )

@@ -110,7 +110,7 @@
           </label>
           <label>
             <span data-i18n="stage">Stage</span>
-            <select id="stage" required></select>
+            <select id="stage" required aria-describedby="stageHint"></select>
           </label>
           <label>
             <span data-i18n="value">Value</span>
@@ -141,6 +141,8 @@
             <input id="expectedItems" maxlength="180" />
           </label>
         </div>
+
+        <p class="form-hint" id="stageHint" data-i18n="stageHint" hidden>To change the stage, use Prev or Next on the board.</p>
 
         <label>
           <span data-i18n="nextAction">Next action</span>
