@@ -16,6 +16,7 @@ public class Graph {
     static Set<String> project = new HashSet<>();
     static Trees trees;
     static javax.lang.model.util.Types typeUtil;
+    static javax.lang.model.util.Elements elements;
 
     public static void main(String[] a) throws Exception {
         Path root = Path.of(a[0]).toAbsolutePath();
@@ -32,6 +33,7 @@ public class Graph {
             if (d.getKind() == Diagnostic.Kind.ERROR) { System.err.println(d); System.exit(2); }
         trees = Trees.instance(task);
         typeUtil = task.getTypes();
+        elements = task.getElements();
         for (var u : units) new TreePathScanner<Void, Void>() {
             public Void visitClass(ClassTree t, Void v) {
                 if (trees.getElement(getCurrentPath()) instanceof TypeElement e) project.add(name(e));
@@ -53,6 +55,11 @@ public class Graph {
         List<String> ps = new ArrayList<>();
         for (var p : m.getParameters()) { String s = typeUtil.erasure(p.asType()).toString(); ps.add(s.substring(s.lastIndexOf('.') + 1)); }
         return name((TypeElement) m.getEnclosingElement()) + "#" + m.getSimpleName() + "(" + String.join(",", ps) + ")";
+    }
+    /** 주석의 첫 문단을 지도 설명으로 쓴다. */
+    static String doc(Element e) {
+        String d = elements.getDocComment(e);
+        return d == null ? "" : d.strip().split("\\n\\s*(@|\\n)", 2)[0].replaceAll("<[^>]*>|\\{@\\w+ ([^}]*)\\}", "$1").replaceAll("\\s+", " ");
     }
     static String q(String s) { return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\""; }
 
@@ -96,7 +103,7 @@ public class Graph {
             for (var i : e.getInterfaces())
                 if (i instanceof DeclaredType d && d.asElement().getSimpleName().toString().endsWith("Repository") && !d.getTypeArguments().isEmpty()) entity = d.getTypeArguments().get(0).toString();
             types.add("{\"id\":" + q(name(e)) + ",\"file\":" + q(file) + ",\"start\":" + start(t) + ",\"end\":" + end(t) + ",\"kind\":" + q(t.getKind().name())
-                + ",\"ann\":[" + String.join(",", ann) + "],\"table\":" + q(table) + ",\"entity\":" + q(entity) + "}");
+                + ",\"ann\":[" + String.join(",", ann) + "],\"table\":" + q(table) + ",\"entity\":" + q(entity) + ",\"doc\":" + q(doc(e)) + "}");
             cls.push(name(e)); base.push(b);
             super.visitClass(t, v);
             cls.pop(); base.pop(); method = outer;
@@ -117,7 +124,7 @@ public class Graph {
             super.visitMethod(t, v);
             methods.add("{\"id\":" + q(method) + ",\"cls\":" + q(cls.peek()) + ",\"name\":" + q(t.getName().toString()) + ",\"file\":" + q(file)
                 + ",\"start\":" + start(t) + ",\"end\":" + end(t) + ",\"public\":" + e.getModifiers().contains(Modifier.PUBLIC)
-                + ",\"rejects\":" + rejects + ",\"abstract\":" + (t.getBody() == null) + ",\"http\":" + q(http) + "}");
+                + ",\"rejects\":" + rejects + ",\"abstract\":" + (t.getBody() == null) + ",\"http\":" + q(http) + ",\"doc\":" + q(doc(e)) + "}");
             method = outer; rejects = r;
             return null;
         }
