@@ -310,7 +310,7 @@ def summary(d, r, code, results):
         head = f"❌ 영향받는 테스트 {picked}개 중 {len(failed)}개 실패" if failed else "❌ 테스트를 실행하지 못했습니다"
     else:
         head = f"✅ 영향받는 테스트 {picked}개 통과"
-    out = [f"## {head}", "", f"기준 커밋 `{d['commit'][:8]}`의 테스트 {len(d['tests'])}개 가운데 이 변경과 연결된 것을 골라 실행했습니다."]
+    out = [f"## {head}", "", f"기준 커밋 `{d['commit'][:8]}`의 테스트 {len(d['tests'])}개 가운데 " + ("이 변경과 연결된 것을 골라 실행했습니다." if r["tests"] else "실행할 것이 없었습니다. 전체 테스트는 따로 실행됩니다.")]
     if failed:
         out += ["", "**실패한 테스트**", *[f"- `{clean(t)}`" for t in failed[:50]]]
     if r["procs"]:
