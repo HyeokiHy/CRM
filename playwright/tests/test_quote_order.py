@@ -24,6 +24,7 @@ def test_quote_without_approval_family_can_be_ordered(
     crmBoardPage: CrmBoardPage,
     quoteDialog: QuoteDialog,
 ) -> None:
+    """승인이 필요 없는 견적은 바로 주문할 수 있다"""
     openQuotes(apiRequestContext, crmBoardPage, quoteDialog)
 
     quoteDialog.fillLine(0, "Packaging Film Roll (Packaging)", 49)
@@ -46,6 +47,7 @@ def test_energy_quote_requires_approval_key_before_order(
     crmBoardPage: CrmBoardPage,
     quoteDialog: QuoteDialog,
 ) -> None:
+    """에너지 제품 견적은 승인 키를 넣어야 주문할 수 있다"""
     openQuotes(apiRequestContext, crmBoardPage, quoteDialog)
     quoteDialog.fillLine(0, "Solar Inverter 10kW (Energy)", 10)
     quoteDialog.button("Create quote").click()

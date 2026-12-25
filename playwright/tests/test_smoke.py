@@ -8,6 +8,7 @@ def test_pipeline_renders_all_stages_and_opens_existing_deal(
     crmBoardPage: CrmBoardPage,
     dealDialog: DealDialog,
 ) -> None:
+    """파이프라인에 모든 단계가 보이고 기존 영업기회를 열 수 있다"""
     for stageName in ("Registration", "Access", "Go - No Go", "Award", "Closed"):
         expect(crmBoardPage.stageColumn(stageName)).to_have_count(1)
 

@@ -5,6 +5,7 @@ from data.quote_api import createQuote, notificationsFor, waitForNotifications
 
 
 def test_order_notifies_deal_owner_once(apiRequestContext: APIRequestContext) -> None:
+    """주문이 확정되면 담당자에게 알림이 하나만 생긴다"""
     deal = newDeal(owner="M. Han")
     quoteId = createQuote(apiRequestContext, deal, "PKG-100", 200)["id"]
     assert notificationsFor(apiRequestContext, deal) == []
@@ -26,6 +27,7 @@ def test_order_notifies_deal_owner_once(apiRequestContext: APIRequestContext) ->
 
 
 def test_rejected_order_does_not_notify(apiRequestContext: APIRequestContext) -> None:
+    """거부된 주문은 알림을 만들지 않는다"""
     deal = newDeal(owner="M. Han")
     quoteId = createQuote(apiRequestContext, deal, "ENE-300", 1)["id"]
     assert apiRequestContext.post(f"/api/quotes/{quoteId}/order").status == 403
