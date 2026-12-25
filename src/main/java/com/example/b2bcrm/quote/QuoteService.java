@@ -13,6 +13,7 @@ import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
 import com.example.b2bcrm.quote.dto.QuoteResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class QuoteService {
     private final SalesOrderRepository orderRepository;
     private final DealRepository dealRepository;
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher events;
     private final boolean testApprovalEnabled;
 
     public QuoteService(
@@ -34,12 +36,14 @@ public class QuoteService {
         SalesOrderRepository orderRepository,
         DealRepository dealRepository,
         ProductRepository productRepository,
+        ApplicationEventPublisher events,
         @Value("${crm.quote.test-approval-enabled:false}") boolean testApprovalEnabled
     ) {
         this.quoteRepository = quoteRepository;
         this.orderRepository = orderRepository;
         this.dealRepository = dealRepository;
         this.productRepository = productRepository;
+        this.events = events;
         this.testApprovalEnabled = testApprovalEnabled;
     }
 
@@ -85,7 +89,9 @@ public class QuoteService {
     public QuoteResponse placeOrder(Long id) {
         Quote quote = getQuoteForUpdate(id);
         requireOrderable(quote);
-        orderRepository.save(new SalesOrder(quote));
+        SalesOrder order = orderRepository.save(new SalesOrder(quote));
+        events.publishEvent(new OrderPlacedEvent(
+            order.getOrderNumber(), quote.getDeal().getCompany(), quote.getDeal().getOwner(), order.getTotal()));
         return QuoteResponse.from(quote);
     }
 

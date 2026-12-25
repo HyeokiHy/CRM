@@ -45,6 +45,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | Registration 이동 API의 양수 Value 규칙 | REST API | service validation과 상태 불변 회귀 |
 | 견적 수량 구간별 단가, 같은 제품 합산, 수량 범위 | REST API / UI E2E | 잘못된 견적 금액 |
 | 제품군 담당자 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
+| 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
 
 상세 시나리오와 Business Rule mapping은 [`playwright/tests/README.md`](playwright/tests/README.md)에서 확인할 수 있습니다.
@@ -142,6 +143,7 @@ Deal 카드의 `Quotes`에서 제품과 수량으로 견적을 만들고 주문�
 - 승인 담당자가 있는 제품군이 들어 있으면 제품군마다 승인 키가 필요합니다. 키는 해당 견적과 제품군에만 유효합니다.
 - 개발환경에서는 견적 화면의 `○○ 제품 견적 승인(테스트)` 버튼이 담당자 대신 키를 발급합니다. 운영에서는 `QUOTE_TEST_APPROVAL_ENABLED=false`로 끕니다.
 - 견적이 있는 Deal은 삭제할 수 없습니다.
+- 주문이 확정되면 Deal 담당자에게 알림이 생깁니다. 상단의 `Notifications`에서 현재 사용자의 알림을 볼 수 있습니다. 알림은 비동기로 만들어지며, 실패해도 주문은 유지되고 다시 시도하지 않습니다.
 
 ## Tech Stack
 

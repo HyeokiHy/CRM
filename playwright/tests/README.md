@@ -34,6 +34,7 @@ playwright/tests/
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
 - **Quote API**: 수량 구간별 단가, 승인 키의 유효 범위, 중복 주문과 견적이 있는 Deal의 삭제 거부를 검증합니다.
+- **Order notification**: 주문이 확정될 때만 Deal 담당자에게 알림이 하나 생기는지 검증합니다.
 - **Quote → Order**: 견적 화면에서 승인이 필요 없는 제품과 필요한 제품을 주문까지 진행합니다.
 
 ## Business Rule Mapping

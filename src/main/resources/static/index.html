@@ -22,6 +22,7 @@
               <option value="ja">日本語</option>
             </select>
           </label>
+          <button class="ghost" id="notificationsButton" type="button" data-i18n="notifications">Notifications</button>
           <button class="primary" id="newDealButton" type="button" data-i18n="newDeal">New Deal</button>
         </div>
       </header>
@@ -181,6 +182,16 @@
       </div>
     </dialog>
 
+    <dialog id="notificationDialog" aria-labelledby="notificationDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="notificationDialogTitle"></h2>
+          <button class="icon-button" id="closeNotificationDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <div id="notificationList" class="quote-list"></div>
+      </div>
+    </dialog>
+
     <template id="quoteLineTemplate">
       <div class="quote-line">
         <label>
@@ -232,5 +243,6 @@
 
     <script src="app.js"></script>
     <script src="quotes.js"></script>
+    <script src="notifications.js"></script>
   </body>
 </html>
