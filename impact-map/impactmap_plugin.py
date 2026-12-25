@@ -19,7 +19,8 @@ def dump() -> bytes:
     """지난 호출 이후 실행된 줄을 받고 초기화한다 (java/LineAgent.java)."""
     with socket.create_connection(("127.0.0.1", PORT), timeout=20) as s:
         data = s.makefile("rb").read()
-    json.loads(data)
+    if error := json.loads(data).get("error"):
+        raise RuntimeError(error)
     return data
 
 

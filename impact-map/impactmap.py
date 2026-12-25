@@ -157,7 +157,7 @@ def load():
 
 
 def changes(commit):
-    """{파일: (상태, [(기준 줄, 줄 수, 추가된 줄들)])}  줄 번호는 지도를 만든 커밋 기준."""
+    """{파일: (상태, [(기준 줄, 줄 수, 추가되거나 지워진 줄들)])}  줄 번호는 지도를 만든 커밋 기준."""
     if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=ROOT, capture_output=True).returncode:
         sys.exit(f"지도를 만든 커밋 {commit[:8]}이 저장소에 없습니다. 지도를 다시 만드세요.")
     res = {}
@@ -175,7 +175,7 @@ def changes(commit):
             if cur:
                 a, _, b = re.match(r"@@ -(\d+)(,(\d+))?", line).groups()
                 res[cur][1].append((int(a), 1 if b is None else int(b), []))
-        elif not head and cur and line.startswith("+"):
+        elif not head and cur and line.startswith(("+", "-")):
             res[cur][1][-1][2].append(line[1:])
     for f in git("ls-files", "--others", "--exclude-standard").splitlines():
         res[f] = ("A", [])
@@ -224,7 +224,7 @@ def impact(d):
                     by_test.pop(t)
         elif f.startswith(SRC) and f.endswith(".java") and status != "A":
             rel = f[len(SRC):]
-            for a, n, added in hunks:
+            for a, n, touched in hunks:
                 spots = [(a, True)] if n == 0 else [(x, False) for x in range(a, a + n)]
                 for line, ins in spots:
                     m = at_line(d["methods"], rel, line, ins)
@@ -247,7 +247,7 @@ def impact(d):
                         if t["id"] in changed:
                             continue
                         changed.add(t["id"])
-                        if (own | {t["id"]}) & set(d["startup"]) and any("@" in x for x in added):
+                        if (own | {t["id"]}) & set(d["startup"]) and any("@" in x for x in touched):
                             everything(f"{label}: 애너테이션 변경")
                         else:
                             found = hitting(own | users | {t["id"]})
@@ -296,7 +296,7 @@ def render(d, change):
     types = {t["id"]: t for t in d["types"]}
     out = {}
     for x, y, k in d["edges"]:
-        if k in ("call", "inherited"):
+        if k in ("call", "inherited", "event"):
             out.setdefault(x, set()).add(y)
     short = lambda i: (lambda c, m: f"{c.rsplit('.', 1)[-1]}.{m.split('(')[0]}")(*i.split("#"))
     by_short = {}
@@ -359,6 +359,7 @@ def render(d, change):
         m = methods[n["id"]]
         parts = [m, *(methods[x] for x in n.pop("inner") if methods[x]["cls"] not in objects)]  # 접어둔 내부 메서드 포함
         n.update(file=SRC + m["file"], line=m["start"], tests=hit({n["id"]}),
+                 events=[y for x, y, k in d["edges"] if k == "event" and x in {p["id"] for p in parts}],
                  missed=[[x["file"].rsplit("/", 1)[-1], line, "" if text == "}" else text]  # "}"만 남으면 끝까지 통과한 적이 없다는 뜻
                          for x in parts for line, text in x["missed"] if text != "}" or x["rejects"]])
     procs = []

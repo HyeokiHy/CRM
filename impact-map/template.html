@@ -40,6 +40,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .n.edit{background:var(--rose);color:#1a0f1f}.n.edit span{color:#4a1f2b}
 path{fill:none;stroke:var(--dusk);stroke-width:1;opacity:.45}
 .on path{opacity:.12}.on path.lit{stroke:#fff;stroke-width:1.8;opacity:1}
+path.event{stroke-dasharray:6 5}
 .chg path.lit{stroke:var(--rose)}
 footer{padding-block:20px 40px;color:var(--soft);font-size:14px}
 @media(max-width:760px){#info{grid-template-columns:minmax(0,1fr)}#info b{font-size:44px}}
@@ -47,7 +48,7 @@ footer{padding-block:20px 40px;color:var(--soft);font-size:14px}
 <header><div><h1>CRM 연결 지도</h1><p id="sub"></p></div><button id="chg" hidden>이번 변경의 영향 보기</button></header>
 <section id="info" aria-live="polite"></section>
 <div class="scroll" tabindex="0" aria-label="연결 지도"><div id="map"></div></div>
-<footer>항목을 누르면 연결된 경로만 밝아지고, 빈 곳을 누르면 전체로 돌아갑니다. 점선 테두리는 실행하는 테스트가 없는 항목입니다. 단순한 값 변환 메서드는 지도에서 접었습니다.</footer>
+<footer>항목을 누르면 연결된 경로만 밝아지고, 빈 곳을 누르면 전체로 돌아갑니다. 점선 테두리는 실행하는 테스트가 없는 항목이고, 점선 연결은 비동기 이벤트입니다. 단순한 값 변환 메서드는 지도에서 접었습니다.</footer>
 <script>{
 const D=/*DATA*/null;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -66,13 +67,14 @@ map.innerHTML='<svg aria-hidden="true"></svg>'+cols.map(([h,b])=>`<div class="co
 const svg=map.querySelector('svg'),el={};
 map.querySelectorAll('.n').forEach(b=>el[b.dataset.k+':'+b.dataset.id]=b);
 const key=id=>node[id]?'node:'+id:'obj:'+id;
+const eventLink=(a,b)=>a.startsWith('node:')&&node[a.slice(5)].events.some(e=>'node:'+e===b);
 const links=[...D.procs.map(p=>['proc:'+p.id,'node:'+p.api]),
  ...D.nodes.flatMap(n=>[...n.to.map(t=>['node:'+n.id,'node:'+t]),...Object.keys(n.objs).map(o=>['node:'+n.id,'obj:'+o])])];
 let lit=null;
 const draw=()=>{const r=map.getBoundingClientRect();
  svg.innerHTML=links.map(([a,b])=>{const p=el[a].getBoundingClientRect(),q=el[b].getBoundingClientRect(),same=Math.abs(p.left-q.left)<4;
   const x=p.right-r.left,y=p.top-r.top+p.height/2,X=(same?q.right:q.left)-r.left,Y=q.top-r.top+q.height/2,m=same?34:(X-x)/2;
-  return `<path class="${lit&&lit.has(a)&&lit.has(b)?'lit':''}" d="M${x} ${y}C${x+m} ${y} ${same?X+m:X-m} ${Y} ${X} ${Y}"/>`}).join('')};
+  return `<path class="${lit&&lit.has(a)&&lit.has(b)?'lit':''}${eventLink(a,b)?' event':''}" d="M${x} ${y}C${x+m} ${y} ${same?X+m:X-m} ${Y} ${X} ${Y}"/>`}).join('')};
 const pathOf=(procs,keep)=>{const s=new Set();procs.forEach(p=>{s.add('proc:'+p.id);p.methods.forEach(m=>{if(!keep||keep.has(m))s.add('node:'+m)})});return s};
 const reach=(id,next)=>{const s=new Set([id]),t=[id];while(t.length)next(t.pop()).forEach(y=>{if(!s.has(y)){s.add(y);t.push(y)}});return s};
 const addObjs=s=>{[...s].forEach(k=>{if(k.startsWith('node:'))Object.keys(node[k.slice(5)].objs).forEach(o=>s.add('obj:'+o))});return s};

@@ -12,6 +12,7 @@ public class Graph {
     static final Set<String> VERBS = Set.of("Get", "Post", "Put", "Patch", "Delete");
     static List<String> types = new ArrayList<>(), methods = new ArrayList<>();
     static Set<String> edges = new LinkedHashSet<>();
+    static Map<String, List<TypeMirror>> published = new LinkedHashMap<>(), listeners = new LinkedHashMap<>();
     static Set<String> project = new HashSet<>();
     static Trees trees;
     static javax.lang.model.util.Types typeUtil;
@@ -38,6 +39,11 @@ public class Graph {
             }
         }.scan(u, null);
         for (var u : units) new Scan(u, root).scan(u, null);
+        // 이벤트는 직접 호출이 없으므로 발행한 타입과 받는 타입을 맞춰 잇는다
+        published.forEach((from, sent) -> listeners.forEach((to, wanted) -> {
+            if (sent.stream().anyMatch(s -> wanted.stream().anyMatch(w -> typeUtil.isAssignable(s, w))))
+                edges.add("[" + q(from) + "," + q(to) + "," + q("event") + "]");
+        }));
         System.out.println("{\"types\":[" + String.join(",", types) + "],\"methods\":[" + String.join(",", methods)
             + "],\"edges\":[" + String.join(",", edges) + "]}");
     }
@@ -102,6 +108,8 @@ public class Graph {
             String http = "";
             for (var a : t.getModifiers().getAnnotations()) {
                 String n = a.getAnnotationType().toString();
+                if (n.endsWith("EventListener") && !e.getParameters().isEmpty())
+                    listeners.computeIfAbsent(id(e), k -> new ArrayList<>()).add(e.getParameters().get(0).asType());
                 if (n.endsWith("Mapping") && VERBS.contains(n.replace("Mapping", ""))) http = n.replace("Mapping", "").toUpperCase() + " " + base.peek() + path(a);
             }
             String outer = method; boolean r = rejects;
@@ -122,7 +130,10 @@ public class Graph {
         TypeMirror type(Tree t) { return trees.getTypeMirror(new TreePath(getCurrentPath(), t)); }
         public Void visitMethodInvocation(MethodInvocationTree t, Void v) {
             TypeMirror recv = t.getMethodSelect() instanceof MemberSelectTree s ? trees.getTypeMirror(new TreePath(new TreePath(getCurrentPath(), s), s.getExpression())) : null;
-            call(trees.getElement(getCurrentPath()), recv);
+            Element target = trees.getElement(getCurrentPath());
+            call(target, recv);
+            if (target != null && target.getSimpleName().contentEquals("publishEvent") && method != null && !t.getArguments().isEmpty())
+                published.computeIfAbsent(method, k -> new ArrayList<>()).add(type(t.getArguments().get(0)));
             return super.visitMethodInvocation(t, v);
         }
         public Void visitMemberReference(MemberReferenceTree t, Void v) { call(trees.getElement(getCurrentPath()), type(t.getQualifierExpression())); return super.visitMemberReference(t, v); }

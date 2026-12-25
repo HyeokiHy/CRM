@@ -18,6 +18,7 @@
     {"id": "quote",   "name": "견적 작성",             "entry": "POST /api/quotes"},
     {"id": "key",     "name": "승인 키 발급(테스트)",    "entry": "POST /api/quotes/{id}/test-approval-key"},
     {"id": "approve", "name": "제품군 담당자 승인",      "entry": "POST /api/quotes/{id}/approvals"},
-    {"id": "order",   "name": "주문 전환",             "entry": "POST /api/quotes/{id}/order"}
+    {"id": "order",   "name": "주문 전환",             "entry": "POST /api/quotes/{id}/order"},
+    {"id": "notices", "name": "주문 알림 조회",         "entry": "GET /api/notifications"}
   ]
 }
