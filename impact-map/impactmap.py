@@ -80,19 +80,17 @@ def app(classpath, agent_port=None):
     if agent_port:
         jar, libs = agent()
         flags, classpath = [f"-javaagent:{jar}={agent_port},{pkg}"], classpath + os.pathsep + libs
+    # 웹 서버는 예시 데이터를 넣는 CommandLineRunner보다 먼저 열린다. 모두 끝났다는 로그를 기다린다.
+    ready = "--logging.level.org.springframework.boot.availability=DEBUG"
     with log.open("w") as f:
-        p = subprocess.Popen(["java", *flags, "-cp", f"target/classes{os.pathsep}{classpath}", main, f"--server.port={port}"],
+        p = subprocess.Popen(["java", *flags, "-cp", f"target/classes{os.pathsep}{classpath}", main, f"--server.port={port}", ready],
                              cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
     url = f"http://localhost:{port}"
     try:
         for _ in range(240):
-            if p.poll() is not None:
+            if p.poll() is not None or "ACCEPTING_TRAFFIC" in log.read_text("utf-8", "replace"):
                 break
-            try:
-                urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=2)
-                break
-            except OSError:
-                time.sleep(0.25)
+            time.sleep(0.25)
         else:
             sys.exit(f"앱이 60초 안에 뜨지 않았습니다. 로그: {log}")
         if p.poll() is not None:
@@ -291,7 +289,8 @@ def cmd_test(a):
 
 # ---------- 화면 ----------
 def render(d, change):
-    conf = json.loads((HERE / "processes.json").read_text("utf-8"))["processes"]
+    config = json.loads((HERE / "processes.json").read_text("utf-8"))
+    conf = config["processes"]
     methods = {m["id"]: m for m in d["methods"]}
     types = {t["id"]: t for t in d["types"]}
     out = {}
@@ -308,10 +307,13 @@ def render(d, change):
         if missing:
             print(f"! processes.json의 '{p['name']}'에 적힌 {', '.join(missing)}이 코드에 없습니다.")
     conf = [p for p in conf if p["entry"] in api]
+    for r in config["rules"]:
+        if r not in by_short:
+            print(f"! processes.json의 rules에 적힌 {r}이 코드에 없습니다.")
 
     service = lambda i: "Service" in {a for a in types[methods[i]["cls"]]["ann"]}
     flow = {y for i in api.values() for y in out.get(i, ()) if y in methods and service(y)}
-    marks = {i for p in conf for v in p.get("via", []) for i in by_short.get(v, ())}
+    marks = {i for v in [*config["rules"], *(v for p in conf for v in p.get("via", []))] for i in by_short.get(v, ())}
     rule = {i for i, m in methods.items() if i not in flow and (i in marks or (service(i) and (m["rejects"] or m["public"]) and m["name"] != "<init>"))}
     seen_from_api = set()
 
@@ -335,7 +337,7 @@ def render(d, change):
 
     def links(i):
         reach = walk(i, shown)
-        objs = {}
+        objs = {methods[i]["cls"]: set()} if methods[i]["cls"] in objects else {}
         for y in reach - shown:
             c, m = y.split("#")
             if types.get(c, {}).get("entity") in objects:
