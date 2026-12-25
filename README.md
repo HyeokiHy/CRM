@@ -184,3 +184,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
 - 현재 자동화 범위는 주요 Stage Rule과 Deal CRUD 중심이며 성능, 접근성, 보안 테스트는 포함하지 않습니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.
+
+## License
+
+[MIT License](LICENSE)
