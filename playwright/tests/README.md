@@ -58,6 +58,7 @@ playwright/tests/
 | Access → Go - No Go는 location과 expected items 필요 | UI move | `400`, service message, Access 상태가 변경되지 않음 |
 | Go - No Go → Award는 Admin 필요 | UI authorization | 일반 사용자는 `403`, Admin은 `200`, Award 및 probability 75 |
 | Award → Closed는 owner 또는 Admin 필요 | UI authorization | 비소유자는 `403`, owner는 `200`, Closed 및 probability 100 |
+| Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
 | Deal CRUD endpoint는 resource 상태를 반영 | Deal API lifecycle | 생성 `201`, 조회/수정 `200`, 삭제 `204`, 이후 조회 `404` |
 
 위 status code와 message는 `DealController`, `DealService`, `GlobalExceptionHandler` 구현을 기준으로 작성했습니다.

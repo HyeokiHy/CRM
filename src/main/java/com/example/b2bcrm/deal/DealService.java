@@ -75,6 +75,9 @@ public class DealService {
             validateForwardMove(deal, nextStage, actor);
         } else if ("back".equalsIgnoreCase(request.getDirection()) || "previous".equalsIgnoreCase(request.getDirection())) {
             nextStage = deal.getStage().previous();
+            if (deal.getStage() == DealStage.CLOSED) {
+                requireReopenPermission(deal, actor);
+            }
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Direction must be next or back.");
         }
@@ -137,14 +140,25 @@ public class DealService {
     }
 
     private void requireOwnerOrAdmin(Deal deal, AppUser actor) {
-        if (userService.isAdmin(actor) || deal.getOwner().equalsIgnoreCase(actor.getUsername())) {
-            return;
+        if (!isOwnerOrAdmin(deal, actor)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only the deal owner or an admin can close an Award deal."
+            );
         }
+    }
 
-        throw new ResponseStatusException(
-            HttpStatus.FORBIDDEN,
-            "Only the deal owner or an admin can close an Award deal."
-        );
+    private void requireReopenPermission(Deal deal, AppUser actor) {
+        if (!isOwnerOrAdmin(deal, actor)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only the deal owner or an admin can reopen a Closed deal."
+            );
+        }
+    }
+
+    private boolean isOwnerOrAdmin(Deal deal, AppUser actor) {
+        return userService.isAdmin(actor) || deal.getOwner().equalsIgnoreCase(actor.getUsername());
     }
 
     public void deleteDeal(Long id) {
