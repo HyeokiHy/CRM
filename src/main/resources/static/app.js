@@ -78,6 +78,8 @@ const translations = {
     createUserError: "Could not create user.",
     saveDealError: "Could not save deal. Check the server and input values.",
     deleteDealError: "Could not delete deal.",
+    moveDealError: "Could not move deal.",
+    stageHint: "To change the stage, use Prev or Next on the board.",
     stages: {
       REGISTRATION: {
         name: "Registration",
@@ -152,6 +154,8 @@ const translations = {
     createUserError: "사용자를 생성하지 못했습니다.",
     saveDealError: "거래를 저장하지 못했습니다. 서버와 입력값을 확인하세요.",
     deleteDealError: "거래를 삭제하지 못했습니다.",
+    moveDealError: "거래 단계를 이동하지 못했습니다.",
+    stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
     stages: {
       REGISTRATION: {
         name: "등록",
@@ -226,6 +230,8 @@ const translations = {
     createUserError: "ユーザーを作成できませんでした。",
     saveDealError: "案件を保存できませんでした。サーバーと入力内容を確認してください。",
     deleteDealError: "案件を削除できませんでした。",
+    moveDealError: "案件のステージを移動できませんでした。",
+    stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
     stages: {
       REGISTRATION: {
         name: "登録",
@@ -407,8 +413,11 @@ function renderDealCard(deal) {
       (direction === "back" && currentIndex === 0) ||
       (direction === "next" && currentIndex === stages.length - 1);
     button.textContent = direction === "back" ? t("prev") : t("next");
-    button.addEventListener("click", async () => {
-      await moveDeal(deal.id, direction);
+    button.addEventListener("click", () => {
+      moveDeal(deal.id, direction).catch((error) => {
+        console.error(error);
+        alert(error.message || t("moveDealError"));
+      });
     });
   });
 
@@ -455,6 +464,8 @@ function openDialog(id) {
 
   dialogTitle.textContent = isEditing ? t("editDeal") : t("newDeal");
   deleteButton.hidden = !isEditing;
+  stageSelect.disabled = isEditing;
+  document.querySelector("#stageHint").hidden = !isEditing;
 
   dealForm.reset();
   document.querySelector("#dealId").value = deal?.id || "";

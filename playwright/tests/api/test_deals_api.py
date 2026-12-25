@@ -164,3 +164,21 @@ def test_closed_deal_can_only_be_reopened_by_owner_or_admin(
         assert (saved["stageCode"], saved["probability"]) == (stage, probability)
     finally:
         apiRequestContext.delete(f"/api/deals/{dealId}")
+
+
+def test_update_cannot_change_stage(apiRequestContext: APIRequestContext) -> None:
+    """영업기회 수정으로 단계를 바꿀 수 없고 다른 값도 바뀌지 않는다"""
+    deal = newDeal(stage="CLOSED", probability=100)
+    created = apiRequestContext.post("/api/deals", data=deal.apiPayload())
+    assert created.status == 201
+    dealId = created.json()["id"]
+    try:
+        rejected = apiRequestContext.put(
+            f"/api/deals/{dealId}", data=deal.apiPayload() | {"stage": "AWARD", "value": 1},
+        )
+        assert rejected.status == 400
+        assert rejected.json()["message"] == "Stage can only be changed by moving the deal."
+        saved = apiRequestContext.get(f"/api/deals/{dealId}").json()
+        assert (saved["stageCode"], saved["value"]) == ("CLOSED", deal.value)
+    finally:
+        apiRequestContext.delete(f"/api/deals/{dealId}")

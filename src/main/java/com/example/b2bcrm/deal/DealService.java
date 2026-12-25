@@ -61,6 +61,12 @@ public class DealService {
 
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
         Deal deal = getDeal(id);
+        if (request.getStage() != deal.getStage()) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Stage can only be changed by moving the deal."
+            );
+        }
         dealMapper.updateEntity(deal, request);
         return dealMapper.toResponse(dealRepository.save(deal));
     }
