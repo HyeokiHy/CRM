@@ -1,0 +1,105 @@
+package com.example.b2bcrm.quote;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import com.example.b2bcrm.deal.Deal;
+import com.example.b2bcrm.product.ProductFamily;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+/** 견적. 작성 후 품목을 바꿀 수 없으므로 승인받은 내용이 나중에 달라지지 않는다. */
+@Entity
+@Table(name = "quotes")
+public class Quote {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "deal_id", nullable = false, updatable = false)
+    private Deal deal;
+
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "quote_id", nullable = false)
+    @OrderBy("id")
+    private List<QuoteLine> lines = new ArrayList<>();
+
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "quote_id", nullable = false)
+    @OrderBy("id")
+    private List<QuoteApproval> approvals = new ArrayList<>();
+
+    @OneToOne(mappedBy = "quote")
+    private SalesOrder order;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    protected Quote() {
+    }
+
+    public Quote(Deal deal, List<QuoteLine> lines) {
+        this.deal = deal;
+        this.lines.addAll(lines);
+        lines.stream()
+            .map(QuoteLine::getFamily)
+            .filter(ProductFamily::requiresApproval)
+            .distinct()
+            .sorted()
+            .map(QuoteApproval::new)
+            .forEach(approvals::add);
+    }
+
+    public BigDecimal getTotal() {
+        return lines.stream().map(QuoteLine::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public QuoteStatus getStatus() {
+        if (order != null) {
+            return QuoteStatus.ORDERED;
+        }
+        return approvals.stream().allMatch(QuoteApproval::isApproved) ? QuoteStatus.READY : QuoteStatus.APPROVAL_REQUIRED;
+    }
+
+    void ordered(SalesOrder order) {
+        this.order = order;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Deal getDeal() {
+        return deal;
+    }
+
+    public List<QuoteLine> getLines() {
+        return lines;
+    }
+
+    public List<QuoteApproval> getApprovals() {
+        return approvals;
+    }
+
+    public SalesOrder getOrder() {
+        return order;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+}

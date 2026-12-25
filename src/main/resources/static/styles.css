@@ -375,6 +375,103 @@ textarea {
   text-align: center;
 }
 
+.quote-button {
+  flex: 1;
+  min-height: 34px;
+  font-size: 0.82rem;
+}
+
+.quote-form,
+.quote-list,
+.quote-card,
+.quote-approval,
+#quoteLines {
+  display: grid;
+  gap: 12px;
+}
+
+.quote-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 40px;
+  align-items: end;
+  gap: 6px 10px;
+}
+
+.quote-price {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.quote-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quote-row input {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.quote-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.quote-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.quote-card strong {
+  margin-left: auto;
+}
+
+.quote-status {
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #e5efec;
+  color: var(--accent-strong);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.quote-status.APPROVAL_REQUIRED {
+  background: #fff1e7;
+  color: var(--warn);
+}
+
+.quote-approval {
+  border-radius: 8px;
+  background: #fff8f2;
+  padding: 12px;
+}
+
+.quote-approval.done {
+  background: #eef6f3;
+  color: var(--accent-strong);
+}
+
+.quote-order {
+  font-weight: 800;
+}
+
+.quote-error {
+  border-radius: 8px;
+  background: #fef3f2;
+  color: var(--danger);
+  padding: 10px 12px;
+}
+
+#quoteDialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 @media (max-width: 900px) {
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));

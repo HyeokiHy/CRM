@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>CRM 연결 지도</title>
+<meta name="claude:search" content="업무 프로세스가 어떤 API, 서비스 메서드, 규칙, 데이터 객체를 거치고 어떤 테스트가 이를 실행하는지 보여주는 연결 지도입니다. 항목을 누르면 연결된 경로가 강조되고, 고쳤을 때 실행할 테스트와 테스트가 실행하지 않은 코드가 나옵니다. 짙은 자주색 배경에 여섯 열로 배치된 의존성 그래프, 변경 영향 분석 도구입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Noto+Sans+KR:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--soft:#c9b8d3;--rose:#ff8fa3;--dusk:#8f7aa8;--card:#2a1b32;--line:#4c3a58}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",Inter,system-ui,sans-serif;overflow-x:clip}
+header,#info,footer{max-width:1400px;margin:auto;padding:0 max(3vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-top:28px}
+h1{font:300 clamp(32px,4.4vw,48px)/1.05 "Inter Tight","Noto Sans KR",sans-serif;margin:0}
+header p{margin:0;color:var(--soft);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#chg{background:var(--rose);color:#1a0f1f;border:0;border-radius:6px;min-height:44px;padding:0 18px;font-weight:500}
+#info{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.5fr);gap:12px 36px;padding-block:22px;min-height:196px;align-items:start}
+#info h2{font-size:21px;line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
+#info p{margin:0;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+#info b{font:300 60px/1 "Inter Tight",sans-serif;display:block}
+#info b small{font-size:24px;color:var(--dusk)}
+#info ul{margin:4px 0 0;padding:0;list-style:none;font-size:14px;max-height:128px;overflow:auto}
+#info li{padding:2px 0;overflow-wrap:anywhere}
+#info code{font:13px/1.5 ui-monospace,monospace;color:var(--soft)}
+.scroll{overflow-x:auto;border-block:1px solid var(--line);background:#150b19}
+#map{position:relative;display:grid;grid-template-columns:1.05fr 1.1fr 1fr 1.35fr .7fr 1.6fr;gap:0 52px;min-width:1240px;max-width:1400px;margin:auto;padding:18px max(3vw,16px) 28px}
+#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.col{display:flex;flex-direction:column;gap:8px;position:relative}
+.col h3{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 4px}
+.n{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:44px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.n span{display:block;font-size:13px;color:var(--soft)}
+.n:hover{border-color:var(--soft)}
+.n.none{border-style:dashed;border-color:var(--rose)}
+.n.none span.t{color:var(--rose)}
+.on .n:not(.lit){opacity:.28}
+.n.lit{border-color:#fff}
+.n.sel{background:#fff;color:#1a0f1f}.n.sel span,.n.sel span.t{color:#5b4768}
+.chg .n.lit{border-color:var(--rose)}
+.n.edit{background:var(--rose);color:#1a0f1f}.n.edit span{color:#4a1f2b}
+path{fill:none;stroke:var(--dusk);stroke-width:1;opacity:.45}
+.on path{opacity:.12}.on path.lit{stroke:#fff;stroke-width:1.8;opacity:1}
+path.event{stroke-dasharray:6 5}
+.chg path.lit{stroke:var(--rose)}
+footer{padding-block:20px 40px;color:var(--soft);font-size:14px}
+@media(max-width:760px){#info{grid-template-columns:minmax(0,1fr)}#info b{font-size:44px}}
+</style></head><body>
+<header><div><h1>CRM 연결 지도</h1><p id="sub"></p></div><button id="chg" hidden>이번 변경의 영향 보기</button></header>
+<section id="info" aria-live="polite"></section>
+<div class="scroll" tabindex="0" aria-label="연결 지도"><div id="map"></div></div>
+<footer>항목을 누르면 연결된 경로만 밝아지고, 빈 곳을 누르면 전체로 돌아갑니다. 점선 테두리는 실행하는 테스트가 없는 항목이고, 점선 연결은 비동기 이벤트입니다. 단순한 값 변환 메서드는 지도에서 접었습니다.</footer>
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const node=Object.fromEntries(D.nodes.map(n=>[n.id,n])),N=D.tests.length,map=$('map');
+const usesObj=o=>D.nodes.filter(n=>o in n.objs);
+const objTests=o=>[...new Set(usesObj(o).flatMap(n=>n.tests))];
+const count=t=>t.length?`<span>테스트 ${t.length}개</span>`:'<span class="t">테스트 없음</span>';
+const soft=s=>esc(s).replace(/\.(?=\w)|([a-z])(?=[A-Z])/g,'$&<wbr>');
+const btn=(kind,id,name,extra,none)=>`<button class="n${none?' none':''}" data-k="${kind}" data-id="${esc(id)}">${soft(name)}${extra}</button>`;
+const kinds=c=>D.nodes.filter(n=>n.col===c).map(n=>btn('node',n.id,n.name,(n.rejects&&c==='rule'?'<span>거부할 수 있는 규칙</span>':'')+count(n.tests),!n.tests.length)).join('');
+const cols=[['업무 프로세스',D.procs.map(p=>btn('proc',p.id,p.name,count(p.tests),!p.tests.length)).join('')],
+ ['API',kinds('api')],['서비스',kinds('flow')],['규칙과 확인',kinds('rule')],
+ ['객체',D.objs.map(o=>btn('obj',o.id,o.name,`<span>${esc(o.table)} 테이블</span>`)).join('')],
+ ['테스트',D.tests.map((t,i)=>btn('test',i,t.name,`<span>${t.kind}</span>`)).join('')]];
+map.innerHTML='<svg aria-hidden="true"></svg>'+cols.map(([h,b])=>`<div class="col"><h3>${h}</h3>${b}</div>`).join('');
+const svg=map.querySelector('svg'),el={};
+map.querySelectorAll('.n').forEach(b=>el[b.dataset.k+':'+b.dataset.id]=b);
+const key=id=>node[id]?'node:'+id:'obj:'+id;
+const eventLink=(a,b)=>a.startsWith('node:')&&node[a.slice(5)].events.some(e=>'node:'+e===b);
+const links=[...D.procs.map(p=>['proc:'+p.id,'node:'+p.api]),
+ ...D.nodes.flatMap(n=>[...n.to.map(t=>['node:'+n.id,'node:'+t]),...Object.keys(n.objs).map(o=>['node:'+n.id,'obj:'+o])])];
+let lit=null;
+const draw=()=>{const r=map.getBoundingClientRect();
+ svg.innerHTML=links.map(([a,b])=>{const p=el[a].getBoundingClientRect(),q=el[b].getBoundingClientRect(),same=Math.abs(p.left-q.left)<4;
+  const x=p.right-r.left,y=p.top-r.top+p.height/2,X=(same?q.right:q.left)-r.left,Y=q.top-r.top+q.height/2,m=same?34:(X-x)/2;
+  return `<path class="${lit&&lit.has(a)&&lit.has(b)?'lit':''}${eventLink(a,b)?' event':''}" d="M${x} ${y}C${x+m} ${y} ${same?X+m:X-m} ${Y} ${X} ${Y}"/>`}).join('')};
+const pathOf=(procs,keep)=>{const s=new Set();procs.forEach(p=>{s.add('proc:'+p.id);p.methods.forEach(m=>{if(!keep||keep.has(m))s.add('node:'+m)})});return s};
+const reach=(id,next)=>{const s=new Set([id]),t=[id];while(t.length)next(t.pop()).forEach(y=>{if(!s.has(y)){s.add(y);t.push(y)}});return s};
+const addObjs=s=>{[...s].forEach(k=>{if(k.startsWith('node:'))Object.keys(node[k.slice(5)].objs).forEach(o=>s.add('obj:'+o))});return s};
+const list=(t,none)=>t.length?`<ul>${t.map(i=>`<li>${esc(D.tests[i].name)}</li>`).join('')}</ul>`:`<p>${none}</p>`;
+const missed=ns=>{const r=ns.flatMap(n=>n.missed);
+ return r.length?`<p>테스트가 실행하지 않은 코드 ${r.length}줄</p><ul>${r.map(([f,l,c])=>`<li><code>${esc(f)}:${l}</code> ${c?`<code>${esc(c)}</code>`:'거부되지 않고 통과하는 경우'}</li>`).join('')}</ul>`:'<p>이 코드의 모든 줄을 테스트가 실행합니다. 결과까지 검증한다는 뜻은 아닙니다.</p>'};
+const show=(title,sub,label,tests,none,right)=>$('info').innerHTML=`<div><h2>${esc(title)}</h2><p>${sub}</p></div><div><p>${label}</p><b>${tests.length}<small> / ${N}</small></b></div><div>${list(tests,none)}${right}</div>`;
+const paint=(s,sel,mode)=>{lit=s;map.className=(s?'on ':'')+(mode||'');for(const k in el){el[k].classList.toggle('lit',!!s&&s.has(k));el[k].classList.toggle('sel',k===sel);el[k].classList.remove('edit')}draw()};
+const NO='이 부분을 실행하는 테스트가 없습니다.';
+const pick=(k,id)=>{let s;
+ if(k==='proc'){const p=D.procs.find(p=>p.id===id);s=addObjs(pathOf([p]));p.tests.forEach(t=>s.add('test:'+t));
+  show(p.name,esc(node[p.api].name),'이 프로세스를 실행하는 테스트',p.tests,NO,missed(p.methods.map(m=>node[m]).filter(n=>!D.procs.some(q=>q!==p&&q.methods.includes(n.id)))))}
+ if(k==='node'){const n=node[id],keep=new Set([...reach(id,x=>D.nodes.filter(y=>y.to.includes(x)).map(y=>y.id)),...reach(id,x=>node[x].to)]);
+  s=pathOf(D.procs.filter(p=>p.methods.includes(id)),keep);reach(id,x=>node[x].to).forEach(x=>Object.keys(node[x].objs).forEach(o=>s.add('obj:'+o)));n.tests.forEach(t=>s.add('test:'+t));
+  const o=Object.entries(n.objs).map(([o,v])=>o.split('.').pop()+(v.length?' '+v.join('·'):' 사용')).join(', ');
+  show(n.name,`<code>${esc(n.file)}:${n.line}</code>${o?'<br>'+esc(o):''}`,'고치면 실행할 테스트',n.tests,NO,missed([n]))}
+ if(k==='obj'){const o=D.objs.find(o=>o.id===id),u=usesObj(id),keep=new Set(u.flatMap(n=>[...reach(n.id,x=>D.nodes.filter(y=>y.to.includes(x)).map(y=>y.id))]));
+  s=pathOf(D.procs.filter(p=>u.some(n=>p.methods.includes(n.id))),keep);s.add('obj:'+id);const t=objTests(id).sort((a,b)=>a-b);t.forEach(t=>s.add('test:'+t));
+  show(o.name,`<code>${esc(o.file)}:${o.line}</code><br>${esc(o.table)} 테이블`,'이 객체를 거치는 테스트',t,NO,'')}
+ if(k==='test'){const i=+id,t=D.tests[i];s=new Set(['test:'+i]);D.procs.filter(p=>p.tests.includes(i)).forEach(p=>s.add('proc:'+p.id));D.nodes.filter(n=>n.tests.includes(i)).forEach(n=>s.add('node:'+n.id));addObjs(s);
+  $('info').innerHTML=`<div><h2>${esc(t.name)}</h2><p><code>${esc(t.file)}</code></p></div><div><p>거치는 프로세스</p><b>${D.procs.filter(p=>p.tests.includes(i)).length}<small> / ${D.procs.length}</small></b></div><div><ul>${D.procs.filter(p=>p.tests.includes(i)).map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul></div>`}
+ paint(s,k+':'+id)};
+const home=()=>{const g=D.procs.filter(p=>!p.tests.length);
+ $('info').innerHTML=`<div><h2>프로세스 ${D.procs.length}개 중 ${g.length}개는 테스트가 없습니다</h2><p>${g.map(p=>esc(p.name)).join(', ')}</p></div><div><p>테스트가 있는 프로세스</p><b>${D.procs.length-g.length}<small> / ${D.procs.length}</small></b></div><div><p>프로세스, API, 메서드, 객체, 테스트 중 아무거나 눌러 연결을 따라가 보세요.</p></div>`;paint(null)};
+const change=()=>{const c=D.change,keep=new Set(c.nodes.flatMap(n=>[...reach(n,x=>D.nodes.filter(y=>y.to.includes(x)).map(y=>y.id))]));
+ const s=pathOf(D.procs.filter(p=>c.procs.includes(p.id)),keep);c.nodes.forEach(n=>s.add('node:'+n));c.objs.forEach(o=>s.add('obj:'+o));
+ const ids=Object.keys(c.tests),t=D.tests.map((t,i)=>i).filter(i=>ids.includes(D.tests[i].id)||ids.includes(D.tests[i].file));
+ D.procs.filter(p=>c.procs.includes(p.id)).forEach(p=>s.add('node:'+p.api));t.forEach(i=>s.add('test:'+i));
+ show(c.changed.length?c.changed.map(x=>{const[a,b]=x.split('#');return a.split('.').pop()+(b?'.'+b.split('(')[0]:'')}).join(', '):`변경 파일 ${c.files.length}개`,c.files.map(esc).join('<br>'),'이번 변경으로 실행할 테스트',t,'선별된 테스트가 없습니다.',c.notes.length?`<ul>${c.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'');
+ paint(s,null,'chg');[...c.changed.map(x=>key(x))].forEach(k=>el[k]&&el[k].classList.add('edit'))};
+$('sub').textContent=`커밋 ${D.commit} 기준, 테스트 ${N}개를 실제로 실행해 기록`;
+map.addEventListener('click',e=>{const b=e.target.closest('.n');b?(b.classList.contains('sel')?home():pick(b.dataset.k,b.dataset.id)):home()});
+$('chg').addEventListener('click',change);
+if(D.change&&D.change.files.length){$('chg').hidden=false;change()}else home();
+const ro=new ResizeObserver(draw);map.querySelectorAll('.n').forEach(n=>ro.observe(n));ro.observe(map);
+}</script></body></html>

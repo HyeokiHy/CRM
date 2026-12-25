@@ -33,6 +33,9 @@ playwright/tests/
 - **Award → Closed**: 비소유자를 거부하고 Deal owner를 허용하는지 검증합니다.
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
+- **Quote API**: 수량 구간별 단가, 승인 키의 유효 범위, 중복 주문과 견적이 있는 Deal의 삭제 거부를 검증합니다.
+- **Order notification**: 주문이 확정될 때만 Deal 담당자에게 알림이 하나 생기는지 검증합니다.
+- **Quote → Order**: 견적 화면에서 승인이 필요 없는 제품과 필요한 제품을 주문까지 진행합니다.
 
 ## Business Rule Mapping
 
@@ -51,7 +54,7 @@ playwright/tests/
 
 `newDeal()`은 UUID suffix가 포함된 company name을 생성합니다. 테스트가 서로의 카드를 선택하거나 동일 resource를 덮어쓰는 일을 방지합니다.
 
-현재 UI E2E 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. API 테스트는 `finally`에서 생성한 resource를 삭제합니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
+현재 UI E2E 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. Deal API 테스트는 `finally`에서 생성한 resource를 삭제합니다. 견적이 있는 Deal은 삭제할 수 없으므로 견적 테스트의 데이터는 남습니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
 
 ## 테스트 실행
 

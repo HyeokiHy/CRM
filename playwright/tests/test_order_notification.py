@@ -1,0 +1,23 @@
+from playwright.sync_api import APIRequestContext, Page, expect
+
+from data.deal_test_data import newDeal
+from data.quote_api import createQuote, waitForNotifications
+from pages.crm_board_page import CrmBoardPage
+
+
+def test_deal_owner_sees_order_notification(
+    page: Page,
+    apiRequestContext: APIRequestContext,
+    crmBoardPage: CrmBoardPage,
+) -> None:
+    deal = newDeal(owner="S. Lee")
+    quoteId = createQuote(apiRequestContext, deal, "PKG-100", 50)["id"]
+    assert apiRequestContext.post(f"/api/quotes/{quoteId}/order").status == 200
+    waitForNotifications(apiRequestContext, deal)
+
+    crmBoardPage.setCurrentUser("S. Lee", "password")
+    page.get_by_role("button", name="Notifications", exact=True).click()
+
+    message = page.get_by_role("dialog").get_by_text(deal.company)
+    expect(message).to_have_count(1)
+    expect(message).to_contain_text("$5,500")

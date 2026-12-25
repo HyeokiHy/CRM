@@ -9,6 +9,7 @@ import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
 import com.example.b2bcrm.deal.mapper.DealMapper;
+import com.example.b2bcrm.quote.QuoteRepository;
 import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.UserService;
 import org.springframework.http.HttpStatus;
@@ -21,11 +22,18 @@ public class DealService {
     private final DealRepository dealRepository;
     private final UserService userService;
     private final DealMapper dealMapper;
+    private final QuoteRepository quoteRepository;
 
-    public DealService(DealRepository dealRepository, UserService userService, DealMapper dealMapper) {
+    public DealService(
+        DealRepository dealRepository,
+        UserService userService,
+        DealMapper dealMapper,
+        QuoteRepository quoteRepository
+    ) {
         this.dealRepository = dealRepository;
         this.userService = userService;
         this.dealMapper = dealMapper;
+        this.quoteRepository = quoteRepository;
     }
 
     public List<DealResponse> findDeals(String search, String stage, String priority) {
@@ -141,6 +149,9 @@ public class DealService {
 
     public void deleteDeal(Long id) {
         Deal deal = getDeal(id);
+        if (quoteRepository.existsByDealId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal with quotes cannot be deleted.");
+        }
         dealRepository.delete(deal);
     }
 
