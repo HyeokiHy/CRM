@@ -15,6 +15,7 @@ playwright/tests/
 │   └── test_users_api.py
 ├── conftest.py
 ├── data/
+│   ├── deal_api.py
 │   ├── deal_test_data.py
 │   └── quote_api.py
 ├── pages/
@@ -60,6 +61,8 @@ playwright/tests/
 | Award → Closed는 owner 또는 Admin 필요 | UI authorization | 비소유자는 `403`, owner는 `200`, Closed 및 probability 100 |
 | Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
 | 수정으로는 Stage를 바꿀 수 없음 | Edit form 및 Update API | `400`, 기존 값 유지. 화면에서는 Stage 항목 잠김 |
+| 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인 실패 `401`, 로그인 정보 누락 `400` |
+| 새 Deal은 Registration에서만 생성 | Create API 및 dialog | 다른 단계는 `400`. 화면에서는 Registration으로 고정 |
 | Deal CRUD endpoint는 resource 상태를 반영 | Deal API lifecycle | 생성 `201`, 조회/수정 `200`, 삭제 `204`, 이후 조회 `404` |
 
 위 status code와 message는 `DealController`, `DealService`, `GlobalExceptionHandler` 구현을 기준으로 작성했습니다.
@@ -68,7 +71,7 @@ playwright/tests/
 
 `newDeal()`은 UUID suffix가 포함된 company name을 생성합니다. 테스트가 서로의 카드를 선택하거나 동일 resource를 덮어쓰는 일을 방지합니다.
 
-현재 UI E2E 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. Deal API 테스트는 `finally`에서 생성한 resource를 삭제합니다. 견적이 있는 Deal은 삭제할 수 없으므로 견적 테스트의 데이터는 남습니다. 사용자를 삭제하는 API가 없어 생성한 사용자도 남습니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
+화면에서 Deal을 등록하는 테스트는 생성한 Deal을 실행 중인 H2 instance에 남깁니다. 기본 H2 database는 애플리케이션이 종료되면 다시 생성됩니다. `dealAt` fixture는 Registration에서 Deal을 만들어 원하는 단계까지 이동시키고, 테스트가 끝나면 삭제합니다. 견적이 있는 Deal은 삭제할 수 없으므로 견적 테스트의 데이터는 남습니다. 사용자를 삭제하는 API가 없어 생성한 사용자도 남습니다. persistent database 또는 병렬 CI를 도입할 때는 database reset 전략 또는 범위가 제한된 cleanup fixture를 추가해야 합니다. 이 작업에서는 그 구조를 의도적으로 추가하지 않았습니다.
 
 ## 테스트 실행
 

@@ -14,6 +14,12 @@ import jakarta.validation.constraints.Size;
 public class DealUpdateRequest {
 
     @NotBlank
+    private String username;
+
+    @NotBlank
+    private String password;
+
+    @NotBlank
     @Size(max = 80)
     private String company;
 
@@ -115,6 +121,22 @@ public class DealUpdateRequest {
 
     public void setCloseDate(LocalDate closeDate) {
         this.closeDate = closeDate;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public String getNextAction() {

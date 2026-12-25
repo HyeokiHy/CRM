@@ -80,6 +80,8 @@ const translations = {
     deleteDealError: "Could not delete deal.",
     moveDealError: "Could not move deal.",
     stageHint: "To change the stage, use Prev or Next on the board.",
+    newDealStageHint: "New deals start at Registration.",
+    credentialsRequired: "Enter the current user's username and password.",
     stages: {
       REGISTRATION: {
         name: "Registration",
@@ -156,6 +158,8 @@ const translations = {
     deleteDealError: "거래를 삭제하지 못했습니다.",
     moveDealError: "거래 단계를 이동하지 못했습니다.",
     stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
+    newDealStageHint: "새 거래는 등록 단계에서 시작합니다.",
+    credentialsRequired: "현재 사용자의 사용자명과 비밀번호를 입력하세요.",
     stages: {
       REGISTRATION: {
         name: "등록",
@@ -232,6 +236,8 @@ const translations = {
     deleteDealError: "案件を削除できませんでした。",
     moveDealError: "案件のステージを移動できませんでした。",
     stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
+    newDealStageHint: "新しい案件は登録ステージから始まります。",
+    credentialsRequired: "現在のユーザーのユーザー名とパスワードを入力してください。",
     stages: {
       REGISTRATION: {
         name: "登録",
@@ -429,13 +435,19 @@ function renderDealCard(deal) {
   return card;
 }
 
+function credentials() {
+  const username = currentUsername.value.trim();
+  const password = currentPassword.value;
+  if (!username || !password) throw new Error(t("credentialsRequired"));
+  return { username, password };
+}
+
 async function moveDeal(id, direction) {
   await request(`/api/deals/${id}/move`, {
     method: "PATCH",
     body: JSON.stringify({
       direction,
-      username: currentUsername.value.trim(),
-      password: currentPassword.value,
+      ...credentials(),
     }),
   });
   await loadDeals();
@@ -464,8 +476,9 @@ function openDialog(id) {
 
   dialogTitle.textContent = isEditing ? t("editDeal") : t("newDeal");
   deleteButton.hidden = !isEditing;
-  stageSelect.disabled = isEditing;
-  document.querySelector("#stageHint").hidden = !isEditing;
+  const stageHint = document.querySelector("#stageHint");
+  stageHint.dataset.i18n = isEditing ? "stageHint" : "newDealStageHint";
+  stageHint.textContent = t(stageHint.dataset.i18n);
 
   dealForm.reset();
   document.querySelector("#dealId").value = deal?.id || "";
@@ -511,7 +524,7 @@ async function handleSubmit(event) {
 
   await request(id ? `/api/deals/${id}` : "/api/deals", {
     method: id ? "PUT" : "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(id ? { ...payload, ...credentials() } : payload),
   });
 
   closeDialog();
@@ -522,7 +535,10 @@ async function deleteActiveDeal() {
   const id = document.querySelector("#dealId").value;
   if (!id) return;
 
-  await request(`/api/deals/${id}`, { method: "DELETE" });
+  await request(`/api/deals/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify(credentials()),
+  });
   closeDialog();
   await loadDeals();
 }

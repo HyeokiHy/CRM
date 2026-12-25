@@ -3,6 +3,7 @@ from collections.abc import Callable
 import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
 
+from data.deal_api import ADMIN
 from data.deal_test_data import newDeal
 
 
@@ -161,5 +162,5 @@ def test_deal_with_quote_cannot_be_deleted(
     """견적이 있는 영업기회는 삭제할 수 없다"""
     assert requestQuote(("PKG-100", 1)).status == 201
 
-    assert apiRequestContext.delete(f"/api/deals/{dealId}").status == 409
+    assert apiRequestContext.delete(f"/api/deals/{dealId}", data=ADMIN).status == 409
     assert apiRequestContext.get(f"/api/deals/{dealId}").status == 200

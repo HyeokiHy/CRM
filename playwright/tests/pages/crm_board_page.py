@@ -25,6 +25,9 @@ class CrmBoardPage:
             has=self.page.get_by_role("button", name=company, exact=False),
         )
 
+    def openDeal(self, stageName: str, company: str) -> None:
+        self.dealCard(stageName, company).get_by_role("button", name=company, exact=False).click()
+
     def moveDeal(self, stageName: str, company: str, direction: str) -> None:
         buttonName = "Next" if direction == "next" else "Prev"
         self.dealCard(stageName, company).get_by_role(

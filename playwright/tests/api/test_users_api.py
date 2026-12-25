@@ -1,8 +1,10 @@
+from collections.abc import Callable
 from uuid import uuid4
 
 import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
 
+from data.deal_api import moveDeal
 from data.deal_test_data import newDeal
 
 
@@ -11,20 +13,16 @@ def createUser(api: APIRequestContext, username: str, password: str, **extra: st
 
 
 def moveNewDeal(
-    api: APIRequestContext, stage: str, direction: str, username: str, password: str,
+    api: APIRequestContext, dealAt: Callable[..., int], stage: str, username: str, password: str,
 ) -> APIResponse:
-    created = api.post("/api/deals", data=newDeal(stage=stage).apiPayload())
-    assert created.status == 201
-    dealId = created.json()["id"]
-    try:
-        return api.patch(f"/api/deals/{dealId}/move", data={
-            "direction": direction, "username": username, "password": password,
-        })
-    finally:
-        api.delete(f"/api/deals/{dealId}")
+    return moveDeal(
+        api, dealAt(newDeal(), stage), "next", {"username": username, "password": password},
+    )
 
 
-def test_created_user_can_sign_in_without_admin_rights(apiRequestContext: APIRequestContext) -> None:
+def test_created_user_can_sign_in_without_admin_rights(
+    apiRequestContext: APIRequestContext, dealAt: Callable[..., int],
+) -> None:
     """생성한 사용자는 로그인할 수 있지만 관리자 권한은 없다"""
     username = f"QA {uuid4().hex[:8]}"
 
@@ -34,12 +32,12 @@ def test_created_user_can_sign_in_without_admin_rights(apiRequestContext: APIReq
     body = created.json()
     assert body == {"id": body["id"], "username": username, "role": "USER"}
     assert created.headers["location"] == f"/api/users/{body['id']}"
-    assert moveNewDeal(apiRequestContext, "REGISTRATION", "next", username, "secret-1").status == 200
-    assert moveNewDeal(apiRequestContext, "GO_NO_GO", "next", username, "secret-1").status == 403
+    assert moveNewDeal(apiRequestContext, dealAt, "REGISTRATION", username, "secret-1").status == 200
+    assert moveNewDeal(apiRequestContext, dealAt, "GO_NO_GO", username, "secret-1").status == 403
 
 
 def test_duplicate_username_is_rejected_and_keeps_original_password(
-    apiRequestContext: APIRequestContext,
+    apiRequestContext: APIRequestContext, dealAt: Callable[..., int],
 ) -> None:
     """대소문자나 공백만 다른 사용자명은 거부하고 기존 비밀번호를 유지한다"""
     username = f"QA {uuid4().hex[:8]}"
@@ -49,8 +47,8 @@ def test_duplicate_username_is_rejected_and_keeps_original_password(
 
     assert duplicate.status == 409
     assert duplicate.json()["message"] == "Username already exists."
-    assert moveNewDeal(apiRequestContext, "REGISTRATION", "next", username, "original").status == 200
-    assert moveNewDeal(apiRequestContext, "REGISTRATION", "next", username, "replaced").status == 401
+    assert moveNewDeal(apiRequestContext, dealAt, "REGISTRATION", username, "original").status == 200
+    assert moveNewDeal(apiRequestContext, dealAt, "REGISTRATION", username, "replaced").status == 401
 
 
 @pytest.mark.parametrize(
