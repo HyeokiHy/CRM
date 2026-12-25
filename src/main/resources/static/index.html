@@ -156,6 +156,46 @@
       </form>
     </dialog>
 
+    <dialog id="quoteDialog" aria-labelledby="quoteDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <div>
+            <p class="eyebrow" data-i18n="quotes">Quotes</p>
+            <h2 id="quoteDialogTitle"></h2>
+          </div>
+          <button class="icon-button" id="closeQuoteDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+
+        <p class="quote-error" id="quoteError" role="alert" hidden></p>
+
+        <form class="quote-form" id="quoteForm">
+          <div id="quoteLines"></div>
+          <div class="quote-row">
+            <button class="ghost" id="addQuoteLineButton" type="button" data-i18n="addProduct">Add product</button>
+            <strong id="quotePreviewTotal"></strong>
+            <button class="primary" type="submit" data-i18n="createQuote">Create quote</button>
+          </div>
+        </form>
+
+        <div id="quoteList" class="quote-list"></div>
+      </div>
+    </dialog>
+
+    <template id="quoteLineTemplate">
+      <div class="quote-line">
+        <label>
+          <span data-i18n="product">Product</span>
+          <select class="quote-product" required></select>
+        </label>
+        <label>
+          <span data-i18n="quantity">Quantity</span>
+          <input class="quote-quantity" type="number" min="1" max="100000" step="1" value="1" required />
+        </label>
+        <button class="icon-button" type="button" aria-label="Remove product" data-i18n-aria-label="removeProduct">x</button>
+        <p class="quote-price"></p>
+      </div>
+    </template>
+
     <template id="stageTemplate">
       <article class="stage-column">
         <header>
@@ -184,9 +224,13 @@
           <button class="move-button" data-direction="back" type="button"></button>
           <button class="move-button" data-direction="next" type="button"></button>
         </div>
+        <div class="move-row">
+          <button class="ghost quote-button" type="button"></button>
+        </div>
       </article>
     </template>
 
     <script src="app.js"></script>
+    <script src="quotes.js"></script>
   </body>
 </html>

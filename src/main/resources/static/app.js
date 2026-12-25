@@ -412,6 +412,10 @@ function renderDealCard(deal) {
     });
   });
 
+  const quoteButton = card.querySelector(".quote-button");
+  quoteButton.textContent = t("quotes");
+  quoteButton.addEventListener("click", () => openQuotes(deal));
+
   cardElement.dataset.id = deal.id;
   return card;
 }

@@ -5,6 +5,7 @@ from playwright.sync_api import APIRequestContext, Page, Playwright
 
 from pages.crm_board_page import CrmBoardPage
 from pages.deal_dialog import DealDialog
+from pages.quote_dialog import QuoteDialog
 
 
 @pytest.fixture
@@ -32,3 +33,8 @@ def crmBoardPage(page: Page, baseUrl: str) -> CrmBoardPage:
 @pytest.fixture
 def dealDialog(page: Page) -> DealDialog:
     return DealDialog(page)
+
+
+@pytest.fixture
+def quoteDialog(page: Page) -> QuoteDialog:
+    return QuoteDialog(page)
