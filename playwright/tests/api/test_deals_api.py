@@ -126,3 +126,41 @@ def test_rejected_move_keeps_stage(
         assert apiRequestContext.get(f"/api/deals/{dealId}").json()["stageCode"] == "ACCESS"
     finally:
         apiRequestContext.delete(f"/api/deals/{dealId}")
+
+
+@pytest.mark.parametrize(
+    ("actor", "username", "password", "status", "stage", "probability"),
+    [
+        ("담당자", "J. Kim", "password", 200, "AWARD", 75),
+        ("관리자", "Admin", "Admin", 200, "AWARD", 75),
+        ("다른 사용자", "S. Lee", "password", 403, "CLOSED", 100),
+    ],
+    ids=["owner", "admin", "other-user"],
+)
+def test_closed_deal_can_only_be_reopened_by_owner_or_admin(
+    apiRequestContext: APIRequestContext,
+    actor: str,
+    username: str,
+    password: str,
+    status: int,
+    stage: str,
+    probability: int,
+) -> None:
+    """종료된 영업기회 되돌리기: {actor} → {stage}"""
+    created = apiRequestContext.post(
+        "/api/deals", data=newDeal(owner="J. Kim", stage="CLOSED", probability=100).apiPayload(),
+    )
+    assert created.status == 201
+    dealId = created.json()["id"]
+    try:
+        moved = apiRequestContext.patch(
+            f"/api/deals/{dealId}/move",
+            data={"direction": "back", "username": username, "password": password},
+        )
+        assert moved.status == status
+        if status == 403:
+            assert moved.json()["message"] == "Only the deal owner or an admin can reopen a Closed deal."
+        saved = apiRequestContext.get(f"/api/deals/{dealId}").json()
+        assert (saved["stageCode"], saved["probability"]) == (stage, probability)
+    finally:
+        apiRequestContext.delete(f"/api/deals/{dealId}")

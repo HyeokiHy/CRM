@@ -25,6 +25,7 @@ Spring Boot 기반 B2B CRM을 직접 구현하고, 단계 전환에 얽힌 Valid
 | 실행 정보 없이 입찰 판단 | Access → Go - No Go에 Location과 Expected Items 필요 | 각 누락 필드를 parameterize하여 거부와 상태 불변 확인 |
 | 승인 권한 우회 | Go - No Go → Award는 Admin만 허용 | 일반 사용자 `403` 후 Admin 성공과 probability `75` 확인 |
 | 타인의 Deal 종료 | Award → Closed는 Owner 또는 Admin만 허용 | 비소유자 `403` 후 Owner 성공과 probability `100` 확인 |
+| 타인의 종료된 Deal 되돌리기 | Closed → Award 되돌리기는 Owner 또는 Admin만 허용 | 다른 사용자 `403`과 Closed 유지, Owner와 Admin 성공 확인 |
 | 잘못된 생성/수정 입력 | DTO Bean Validation과 HTML required/min/max 적용 | UI 필수값 차단 및 API 응답/상태 assertion |
 
 UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 보이는 동작을 담당합니다. API test는 UI 흐름을 반복하기보다 status code, response body, CRUD lifecycle, service validation을 REST 경계에서 빠르게 확인합니다. Negative scenario에서는 오류 메시지만 보지 않고 기존 Stage가 유지되는지도 확인하며, 권한 시나리오는 거부와 허용 경로를 한 흐름에서 검증합니다.
@@ -41,6 +42,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | Access → Go - No Go: Location/Items 각각 누락 | UI E2E | 필수 실행 정보가 없는 상태 전환 |
 | Go - No Go → Award: 일반 사용자 거부, Admin 허용 | UI E2E | 관리자 승인 우회 |
 | Award → Closed: 비소유자 거부, Owner 허용 | UI E2E | 소유권 없는 사용자에 의한 종료 |
+| Closed 되돌리기: 다른 사용자 거부, Owner와 Admin 허용 | REST API | 소유권 없는 사용자의 종료 취소 |
 | Deal 생성 → 조회 → 수정 → 삭제 → `404` | REST API | CRUD contract와 resource lifecycle 회귀 |
 | Registration 이동 API의 양수 Value 규칙 | REST API | service validation과 상태 불변 회귀 |
 | 견적 수량 구간별 단가, 같은 제품 합산, 수량 범위 | REST API / UI E2E | 잘못된 견적 금액 |
