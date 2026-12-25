@@ -132,8 +132,9 @@ def cmd_map(_):
     lines = runs[-1]["lines"]
 
     def methods_of(run):
-        found = {at_line(graph["methods"], f, n)["id"] for f, ns in run.items() for n in ns if at_line(graph["methods"], f, n)}
-        return sorted(found)
+        """실행된 메서드. record의 생성자처럼 소스에 메서드가 없는 줄은 타입으로 기록한다."""
+        found = {(at_line(graph["methods"], f, n) or at_line(graph["types"], f, n) or {}).get("id") for f, ns in run.items() for n in ns}
+        return sorted(found - {None})
 
     for i, t in enumerate(tests):
         t["methods"] = methods_of(runs[i]["ran"])
@@ -246,10 +247,10 @@ def impact(d):
                         if t["id"] in changed:
                             continue
                         changed.add(t["id"])
-                        if own & set(d["startup"]) and any("@" in x for x in added):
+                        if (own | {t["id"]}) & set(d["startup"]) and any("@" in x for x in added):
                             everything(f"{label}: 애너테이션 변경")
                         else:
-                            found = hitting(own | users)
+                            found = hitting(own | users | {t["id"]})
                             pick(found, label)
                             if (users - own) & set(d["startup"]) and not found:
                                 everything(label)
