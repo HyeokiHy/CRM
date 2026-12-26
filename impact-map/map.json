@@ -1,5 +1,5 @@
 {
- "commit": "f2f1e209a9f40b25f1098f7bd180671d9ca13e51",
+ "commit": "698c16a27d58a5d208a7e1fb3050bc2ccf7294ac",
  "types": [
   {
    "id": "com.example.b2bcrm.B2bCrmApplication",
@@ -190,15 +190,15 @@
   {
    "id": "com.example.b2bcrm.deal.SeedData",
    "file": "com/example/b2bcrm/deal/SeedData.java",
-   "start": 9,
-   "end": 105,
+   "start": 10,
+   "end": 106,
    "kind": "CLASS",
    "ann": [
     "Component"
    ],
    "table": "",
    "entity": "",
-   "doc": ""
+   "doc": "웹 서버가 열리기 전에 끝난다. 준비되지 않은 상태로 요청을 받지 않기 위해서다."
   },
   {
    "id": "com.example.b2bcrm.deal.dto.DealCreateRequest",
@@ -2513,8 +2513,8 @@
    "cls": "com.example.b2bcrm.deal.SeedData",
    "name": "<init>",
    "file": "com/example/b2bcrm/deal/SeedData.java",
-   "start": 15,
-   "end": 18,
+   "start": 16,
+   "end": 19,
    "public": true,
    "rejects": false,
    "abstract": false,
@@ -2522,30 +2522,30 @@
    "doc": "",
    "missed": [
     [
-     15,
+     16,
      "public SeedData(DealRepository dealRepository, UserService userService) {"
     ],
     [
-     16,
+     17,
      "this.dealRepository = dealRepository;"
     ],
     [
-     17,
+     18,
      "this.userService = userService;"
     ],
     [
-     18,
+     19,
      "}"
     ]
    ]
   },
   {
-   "id": "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "id": "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "cls": "com.example.b2bcrm.deal.SeedData",
-   "name": "run",
+   "name": "afterSingletonsInstantiated",
    "file": "com/example/b2bcrm/deal/SeedData.java",
-   "start": 20,
-   "end": 77,
+   "start": 21,
+   "end": 78,
    "public": true,
    "rejects": false,
    "abstract": false,
@@ -2553,55 +2553,55 @@
    "doc": "",
    "missed": [
     [
-     22,
+     23,
      "userService.hashPlainPasswords();"
     ],
     [
-     23,
+     24,
      "userService.ensureDefaultUsers();"
     ],
     [
-     25,
+     26,
      "if (dealRepository.count() > 0) {"
     ],
     [
-     26,
+     27,
      "return;"
     ],
     [
-     29,
+     30,
      "dealRepository.save(createDeal("
     ],
     [
-     36,
+     37,
      "LocalDate.of(2026, 7, 15),"
     ],
     [
-     41,
+     42,
      "dealRepository.save(createDeal("
     ],
     [
-     48,
+     49,
      "LocalDate.of(2026, 8, 1),"
     ],
     [
-     53,
+     54,
      "dealRepository.save(createDeal("
     ],
     [
-     60,
+     61,
      "LocalDate.of(2026, 9, 22),"
     ],
     [
-     65,
+     66,
      "dealRepository.save(createDeal("
     ],
     [
-     72,
+     73,
      "LocalDate.of(2026, 6, 28),"
     ],
     [
-     77,
+     78,
      "}"
     ]
    ]
@@ -2611,8 +2611,8 @@
    "cls": "com.example.b2bcrm.deal.SeedData",
    "name": "createDeal",
    "file": "com/example/b2bcrm/deal/SeedData.java",
-   "start": 79,
-   "end": 104,
+   "start": 80,
+   "end": 105,
    "public": false,
    "rejects": false,
    "abstract": false,
@@ -2620,55 +2620,55 @@
    "doc": "",
    "missed": [
     [
-     91,
+     92,
      "Deal deal = new Deal();"
     ],
     [
-     92,
+     93,
      "deal.setCompany(company);"
     ],
     [
-     93,
+     94,
      "deal.setContact(contact);"
     ],
     [
-     94,
+     95,
      "deal.setOwner(owner);"
     ],
     [
-     95,
+     96,
      "deal.setStage(stage);"
     ],
     [
-     96,
+     97,
      "deal.setValue(new BigDecimal(value));"
     ],
     [
-     97,
+     98,
      "deal.setProbability(stage.getDefaultProbability());"
     ],
     [
-     98,
+     99,
      "deal.setPriority(priority);"
     ],
     [
-     99,
+     100,
      "deal.setCloseDate(closeDate);"
     ],
     [
-     100,
+     101,
      "deal.setNextAction(nextAction);"
     ],
     [
-     101,
+     102,
      "deal.setOpportunityLocation(opportunityLocation);"
     ],
     [
-     102,
+     103,
      "deal.setExpectedItems(expectedItems);"
     ],
     [
-     103,
+     104,
      "return deal;"
     ]
    ]
@@ -4377,9 +4377,9 @@
    ]
   },
   {
-   "id": "com.example.b2bcrm.product.ProductSeedData#run(String[])",
+   "id": "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
    "cls": "com.example.b2bcrm.product.ProductSeedData",
-   "name": "run",
+   "name": "afterSingletonsInstantiated",
    "file": "com/example/b2bcrm/product/ProductSeedData.java",
    "start": 18,
    "end": 28,
@@ -7793,47 +7793,47 @@
    "type"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.user.UserService#hashPlainPasswords()",
    "call"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.user.UserService#ensureDefaultUsers()",
    "call"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.DealRepository#count()",
    "inherited"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.DealRepository#save()",
    "inherited"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.SeedData#createDeal(String,String,String,DealStage,String,Priority,LocalDate,String,String,String)",
    "call"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.DealStage",
    "field"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.DealStage",
    "type"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.Priority",
    "field"
   ],
   [
-   "com.example.b2bcrm.deal.SeedData#run(String[])",
+   "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.deal.Priority",
    "type"
   ],
@@ -8638,22 +8638,22 @@
    "type"
   ],
   [
-   "com.example.b2bcrm.product.ProductSeedData#run(String[])",
+   "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.product.ProductSeedData#register(String,String,ProductFamily,PriceTier[])",
    "call"
   ],
   [
-   "com.example.b2bcrm.product.ProductSeedData#run(String[])",
+   "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.product.ProductFamily",
    "field"
   ],
   [
-   "com.example.b2bcrm.product.ProductSeedData#run(String[])",
+   "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.product.ProductFamily",
    "type"
   ],
   [
-   "com.example.b2bcrm.product.ProductSeedData#run(String[])",
+   "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
    "com.example.b2bcrm.product.ProductSeedData#tier(int,String)",
    "call"
   ],
@@ -28319,8 +28319,8 @@
   "com.example.b2bcrm.deal.Priority",
   "com.example.b2bcrm.deal.Priority#<init>(String)",
   "com.example.b2bcrm.deal.SeedData#<init>(DealRepository,UserService)",
+  "com.example.b2bcrm.deal.SeedData#afterSingletonsInstantiated()",
   "com.example.b2bcrm.deal.SeedData#createDeal(String,String,String,DealStage,String,Priority,LocalDate,String,String,String)",
-  "com.example.b2bcrm.deal.SeedData#run(String[])",
   "com.example.b2bcrm.deal.mapper.DealMapper",
   "com.example.b2bcrm.notification.Notification",
   "com.example.b2bcrm.notification.Notification#<init>()",
@@ -28335,8 +28335,8 @@
   "com.example.b2bcrm.product.ProductFamily",
   "com.example.b2bcrm.product.ProductFamily#<init>(boolean)",
   "com.example.b2bcrm.product.ProductSeedData#<init>(ProductRepository)",
+  "com.example.b2bcrm.product.ProductSeedData#afterSingletonsInstantiated()",
   "com.example.b2bcrm.product.ProductSeedData#register(String,String,ProductFamily,PriceTier[])",
-  "com.example.b2bcrm.product.ProductSeedData#run(String[])",
   "com.example.b2bcrm.product.ProductSeedData#tier(int,String)",
   "com.example.b2bcrm.product.ProductService#<init>(ProductRepository)",
   "com.example.b2bcrm.quote.AmountApprovalPolicy#<init>(BigDecimal,BigDecimal,BigDecimal)",
