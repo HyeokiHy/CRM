@@ -53,7 +53,8 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | Deal 생성 → 조회 → 수정 → 삭제 → `404` | REST API | CRUD contract와 resource lifecycle 회귀 |
 | Registration 이동 API의 양수 Value 규칙 | REST API | service validation과 상태 불변 회귀 |
 | 견적 수량 구간별 단가, 같은 제품 합산, 수량 범위 | REST API / UI E2E | 잘못된 견적 금액 |
-| 제품군 담당자 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
+| 견적 작성·주문 권한, 제품군 팀 승인, 금액별 직급 승인 | REST API / UI E2E | 권한 없는 견적과 주문 |
+| 테스트 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
 | 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
 
@@ -133,7 +134,18 @@ CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 
 데모 사용자:
 
 - Admin: `Admin` / `Admin`
-- Owner: `J. Kim`, `S. Lee`, `M. Han` / `password`
+- 나머지 사용자의 비밀번호는 모두 `password`입니다.
+
+| 사용자 | 직급 | 담당 제품군 팀 |
+| --- | --- | --- |
+| `J. Kim` | 영업사원 (SALES) | - |
+| `D. Yoon` | PM | - |
+| `S. Lee` | 팀장 (TEAM_LEAD) | AUTOMATION |
+| `M. Han` | 팀장 (TEAM_LEAD) | ENERGY |
+| `Y. Jung` | 영업사원 (SALES) | ENERGY |
+| `C. Park` | C레벨 (C_LEVEL) | - |
+
+화면에서 만든 사용자는 팀이 없는 영업사원입니다. 직급과 팀을 바꾸는 기능은 아직 없습니다.
 
 위 credential은 로컬 테스트를 위한 seed data입니다.
 
@@ -141,16 +153,26 @@ CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 
 
 Deal 카드의 `Quotes`에서 제품과 수량으로 견적을 만들고 주문으로 전환합니다. 예시 제품은 시작할 때 등록됩니다.
 
-| 제품 | 제품군 | 단가 (해당 수량 이상) | 승인 담당자 |
+| 제품 | 제품군 | 단가 (해당 수량 이상) | 승인 팀 |
 | --- | --- | --- | --- |
 | Packaging Film Roll | PACKAGING | 1: $120 / 50: $110 / 200: $95 | - |
 | Safety Sensor Kit | SAFETY | 1: $350 / 20: $320 / 100: $280 | - |
-| Conveyor Controller | AUTOMATION | 1: $4,200 / 5: $3,950 / 20: $3,600 | S. Lee |
-| Solar Inverter 10kW | ENERGY | 1: $8,900 / 10: $8,400 / 50: $7,700 | M. Han |
+| Conveyor Controller | AUTOMATION | 1: $4,200 / 5: $3,950 / 20: $3,600 | AUTOMATION |
+| Solar Inverter 10kW | ENERGY | 1: $8,900 / 10: $8,400 / 50: $7,700 | ENERGY |
 
 - 구간 단가는 초과분이 아니라 **전체 수량**에 적용됩니다. 같은 제품이 여러 줄이면 합산합니다.
-- 승인 담당자가 있는 제품군이 들어 있으면 제품군마다 승인 키가 필요합니다. 키는 해당 견적과 제품군에만 유효합니다.
-- 개발환경에서는 견적 화면의 `○○ 제품 견적 승인(테스트)` 버튼이 담당자 대신 키를 발급합니다. 운영에서는 `QUOTE_TEST_APPROVAL_ENABLED=false`로 끕니다.
+- **작성과 주문:** 영업사원은 담당 Deal만, PM 이상과 관리자는 모든 Deal에서 할 수 있습니다.
+- **제품군 승인:** 승인 팀이 있는 제품군마다 그 팀의 승인이 필요합니다. 팀 소속이면 직급과 관계없이 승인할 수 있습니다.
+- **금액 승인:** 견적 합계에 따라 아래 직급이나 그보다 높은 직급의 승인이 필요합니다. 필요한 직급은 견적을 만들 때 정해집니다.
+
+  | 견적 합계 | 승인 직급 | 기준 금액 설정 |
+  | --- | --- | --- |
+  | $10,000 이상 | PM | `QUOTE_APPROVAL_PM_FROM` |
+  | $50,000 이상 | 팀장 | `QUOTE_APPROVAL_TEAM_LEAD_FROM` |
+  | $200,000 이상 | C레벨 | `QUOTE_APPROVAL_C_LEVEL_FROM` |
+
+- 관리자 권한만으로는 제품군이나 금액을 승인할 수 없습니다.
+- 개발환경에서는 견적 화면의 `○○ 제품 견적 승인(테스트)` 버튼이 키를 발급하고, 이 키로 팀 승인을 대신할 수 있습니다. 키는 해당 견적과 제품군에만 유효합니다. 금액 승인은 대신할 수 없습니다. 운영에서는 `QUOTE_TEST_APPROVAL_ENABLED=false`로 끕니다.
 - 견적이 있는 Deal은 삭제할 수 없습니다.
 - 주문이 확정되면 Deal 담당자에게 알림이 생깁니다. 상단의 `Notifications`에서 현재 사용자의 알림을 볼 수 있습니다. 알림은 비동기로 만들어지며, 실패해도 주문은 유지되고 다시 시도하지 않습니다.
 

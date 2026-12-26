@@ -6,9 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.product.ProductFamily;
+import com.example.b2bcrm.user.JobLevel;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -43,6 +46,14 @@ public class Quote {
     @OrderBy("id")
     private List<QuoteApproval> approvals = new ArrayList<>();
 
+    /** 금액 승인에 필요한 직급. 작성할 때 정해지며, 승인이 필요 없으면 없다. */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false, length = 16)
+    private JobLevel requiredLevel;
+
+    @Column(length = 60)
+    private String amountApprovedBy;
+
     @OneToOne(mappedBy = "quote")
     private SalesOrder order;
 
@@ -52,7 +63,7 @@ public class Quote {
     protected Quote() {
     }
 
-    public Quote(Deal deal, List<QuoteLine> lines) {
+    public Quote(Deal deal, List<QuoteLine> lines, AmountApprovalPolicy policy) {
         this.deal = deal;
         this.lines.addAll(lines);
         lines.stream()
@@ -62,6 +73,7 @@ public class Quote {
             .sorted()
             .map(QuoteApproval::new)
             .forEach(approvals::add);
+        this.requiredLevel = policy.requiredLevel(getTotal());
     }
 
     public BigDecimal getTotal() {
@@ -72,7 +84,21 @@ public class Quote {
         if (order != null) {
             return QuoteStatus.ORDERED;
         }
-        return approvals.stream().allMatch(QuoteApproval::isApproved) ? QuoteStatus.READY : QuoteStatus.APPROVAL_REQUIRED;
+        boolean approved = approvals.stream().allMatch(QuoteApproval::isApproved)
+            && (requiredLevel == null || amountApprovedBy != null);
+        return approved ? QuoteStatus.READY : QuoteStatus.APPROVAL_REQUIRED;
+    }
+
+    public void approveAmount(String username) {
+        amountApprovedBy = username;
+    }
+
+    public JobLevel getRequiredLevel() {
+        return requiredLevel;
+    }
+
+    public String getAmountApprovedBy() {
+        return amountApprovedBy;
     }
 
     void ordered(SalesOrder order) {

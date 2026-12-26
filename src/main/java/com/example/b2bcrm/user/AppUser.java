@@ -1,6 +1,7 @@
 package com.example.b2bcrm.user;
 
 import java.time.LocalDateTime;
+import com.example.b2bcrm.product.ProductFamily;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -28,6 +29,16 @@ public class AppUser {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private AppUserRole role;
+
+    /** 이 항목이 생기기 전에 만든 사용자는 값이 없다. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private JobLevel jobLevel;
+
+    /** 소속 팀이 맡은 제품군. 제품군을 맡지 않으면 없다. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private ProductFamily team;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -63,6 +74,23 @@ public class AppUser {
 
     public void setRole(AppUserRole role) {
         this.role = role;
+    }
+
+    public JobLevel getJobLevel() {
+        return jobLevel == null ? JobLevel.SALES : jobLevel;
+    }
+
+    public ProductFamily getTeam() {
+        return team;
+    }
+
+    public void assign(JobLevel jobLevel, ProductFamily team) {
+        this.jobLevel = jobLevel;
+        this.team = team;
+    }
+
+    public boolean hasAssignment() {
+        return jobLevel != null;
     }
 
     public LocalDateTime getCreatedAt() {

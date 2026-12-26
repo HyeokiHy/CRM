@@ -8,7 +8,7 @@ public record ProductResponse(
     String sku,
     String name,
     ProductFamily family,
-    String approver,
+    boolean approvalRequired,
     List<Tier> priceTiers
 ) {
     public record Tier(int minQuantity, BigDecimal unitPrice) {
@@ -20,7 +20,7 @@ public record ProductResponse(
             product.getSku(),
             product.getName(),
             product.getFamily(),
-            product.getFamily().getApprover(),
+            product.getFamily().requiresApproval(),
             product.getPriceTiers().stream()
                 .map(tier -> new Tier(tier.getMinQuantity(), tier.getUnitPrice()))
                 .toList()

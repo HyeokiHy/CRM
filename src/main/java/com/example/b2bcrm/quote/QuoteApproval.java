@@ -11,7 +11,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** 견적에 포함된 제품군 하나에 대한 담당자 승인. */
+/** 견적에 포함된 제품군 하나에 대한 담당 팀의 승인. */
 @Entity
 @Table(name = "quote_approvals")
 public class QuoteApproval {
@@ -24,8 +24,9 @@ public class QuoteApproval {
     @Column(nullable = false, length = 32)
     private ProductFamily family;
 
+    /** 승인한 사용자. 승인 전에는 의미가 없다. */
     @Column(nullable = false, length = 60)
-    private String approver;
+    private String approver = "";
 
     @Column(length = 60)
     private String approvalKey;
@@ -37,20 +38,19 @@ public class QuoteApproval {
 
     public QuoteApproval(ProductFamily family) {
         this.family = family;
-        this.approver = family.getApprover();
     }
 
     public void issueKey(String key) {
         this.approvalKey = key;
     }
 
-    /** 발급된 키와 일치할 때만 승인한다. */
-    public boolean approveWith(String key) {
-        if (approvalKey == null || !approvalKey.equals(key)) {
-            return false;
-        }
+    public boolean matchesKey(String key) {
+        return approvalKey != null && approvalKey.equals(key);
+    }
+
+    public void approve(String username) {
+        approver = username;
         approvedAt = LocalDateTime.now();
-        return true;
     }
 
     public boolean isApproved() {
@@ -61,7 +61,7 @@ public class QuoteApproval {
         return family;
     }
 
-    public String getApprover() {
-        return approver;
+    public String getApprovedBy() {
+        return isApproved() ? approver : null;
     }
 }

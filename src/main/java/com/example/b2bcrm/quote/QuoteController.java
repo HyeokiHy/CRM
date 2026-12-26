@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import com.example.b2bcrm.quote.dto.ApprovalKeyRequest;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
+import com.example.b2bcrm.quote.dto.QuoteActorRequest;
 import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
 import com.example.b2bcrm.quote.dto.QuoteResponse;
@@ -45,11 +46,16 @@ public class QuoteController {
 
     @PostMapping("/{id}/approvals")
     public QuoteResponse approveQuote(@PathVariable Long id, @Valid @RequestBody QuoteApproveRequest request) {
-        return quoteService.approveQuote(id, request.family(), request.key());
+        return quoteService.approveQuote(id, request);
+    }
+
+    @PostMapping("/{id}/amount-approval")
+    public QuoteResponse approveAmount(@PathVariable Long id, @Valid @RequestBody QuoteActorRequest request) {
+        return quoteService.approveAmount(id, request);
     }
 
     @PostMapping("/{id}/order")
-    public QuoteResponse placeOrder(@PathVariable Long id) {
-        return quoteService.placeOrder(id);
+    public QuoteResponse placeOrder(@PathVariable Long id, @Valid @RequestBody QuoteActorRequest request) {
+        return quoteService.placeOrder(id, request);
     }
 }

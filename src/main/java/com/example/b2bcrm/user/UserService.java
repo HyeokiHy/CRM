@@ -1,5 +1,6 @@
 package com.example.b2bcrm.user;
 
+import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.user.dto.UserCreateRequest;
 import com.example.b2bcrm.user.dto.UserResponse;
 import com.example.b2bcrm.user.mapper.UserMapper;
@@ -44,21 +45,26 @@ public class UserService {
     }
 
     public void ensureDefaultUsers() {
-        ensureUser("Admin", "Admin", AppUserRole.ADMIN);
-        ensureUser("J. Kim", "password", AppUserRole.USER);
-        ensureUser("S. Lee", "password", AppUserRole.USER);
-        ensureUser("M. Han", "password", AppUserRole.USER);
+        ensureUser("Admin", "Admin", AppUserRole.ADMIN, JobLevel.SALES, null);
+        ensureUser("J. Kim", "password", AppUserRole.USER, JobLevel.SALES, null);
+        ensureUser("D. Yoon", "password", AppUserRole.USER, JobLevel.PM, null);
+        ensureUser("C. Park", "password", AppUserRole.USER, JobLevel.C_LEVEL, null);
+        ensureUser("S. Lee", "password", AppUserRole.USER, JobLevel.TEAM_LEAD, ProductFamily.AUTOMATION);
+        ensureUser("M. Han", "password", AppUserRole.USER, JobLevel.TEAM_LEAD, ProductFamily.ENERGY);
+        ensureUser("Y. Jung", "password", AppUserRole.USER, JobLevel.SALES, ProductFamily.ENERGY);
     }
 
-    private void ensureUser(String username, String password, AppUserRole role) {
-        if (userRepository.existsByUsernameIgnoreCase(username)) {
-            return;
+    private void ensureUser(String username, String password, AppUserRole role, JobLevel jobLevel, ProductFamily team) {
+        AppUser user = userRepository.findByUsernameIgnoreCase(username).orElseGet(() -> {
+            AppUser created = new AppUser();
+            created.setUsername(username);
+            created.setPassword(password);
+            created.setRole(role);
+            return created;
+        });
+        if (!user.hasAssignment()) {
+            user.assign(jobLevel, team);
+            userRepository.save(user);
         }
-
-        AppUser user = new AppUser();
-        user.setUsername(username);
-        user.setPassword(password);
-        user.setRole(role);
-        userRepository.save(user);
     }
 }
