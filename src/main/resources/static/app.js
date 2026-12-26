@@ -83,7 +83,7 @@ const translations = {
     deleteDealError: "Could not delete deal.",
     moveDealError: "Could not move deal.",
     stageHint: "To change the stage, use Prev or Next on the board.",
-    newDealStageHint: "New deals start at Registration.",
+    newDealStageHint: "Start at Access only for a repeat order from an existing customer, or if you are a PM or above.",
     stages: {
       REGISTRATION: {
         name: "Registration",
@@ -163,7 +163,7 @@ const translations = {
     deleteDealError: "거래를 삭제하지 못했습니다.",
     moveDealError: "거래 단계를 이동하지 못했습니다.",
     stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
-    newDealStageHint: "새 거래는 등록 단계에서 시작합니다.",
+    newDealStageHint: "접근 단계는 기존 고객의 재주문이거나 PM 이상일 때만 선택할 수 있습니다.",
     stages: {
       REGISTRATION: {
         name: "등록",
@@ -243,7 +243,7 @@ const translations = {
     deleteDealError: "案件を削除できませんでした。",
     moveDealError: "案件のステージを移動できませんでした。",
     stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
-    newDealStageHint: "新しい案件は登録ステージから始まります。",
+    newDealStageHint: "アクセスから始められるのは、既存顧客の再注文、またはPM以上の場合だけです。",
     stages: {
       REGISTRATION: {
         name: "登録",
@@ -297,6 +297,7 @@ const dealForm = document.querySelector("#dealForm");
 const deleteButton = document.querySelector("#deleteButton");
 const dialogTitle = document.querySelector("#dialogTitle");
 const stageSelect = document.querySelector("#stage");
+const startStages = ["REGISTRATION", "ACCESS"];
 let currentUser = null;
 
 function t(key) {
@@ -504,7 +505,12 @@ function openDialog(id) {
   document.querySelector("#company").value = deal?.company || "";
   document.querySelector("#contact").value = deal?.contact || "";
   document.querySelector("#owner").value = deal?.owner || "";
-  document.querySelector("#stage").value = deal?.stageCode || "REGISTRATION";
+  stageSelect.disabled = isEditing;
+  [...stageSelect.options].forEach((option) => {
+    option.hidden = !isEditing && !startStages.includes(option.value);
+    option.disabled = option.hidden;
+  });
+  stageSelect.value = deal?.stageCode || "REGISTRATION";
   document.querySelector("#value").value = deal?.value || 0;
   document.querySelector("#probability").value = deal?.probability || 10;
   document.querySelector("#priority").value = deal?.priorityCode || "MEDIUM";
@@ -642,6 +648,9 @@ dealForm.addEventListener("submit", (event) => {
     console.error(error);
     alert(error.message || t("saveDealError"));
   });
+});
+stageSelect.addEventListener("change", () => {
+  document.querySelector("#probability").value = stages.find((stage) => stage.code === stageSelect.value).probability;
 });
 deleteButton.addEventListener("click", () => {
   deleteActiveDeal().catch((error) => {

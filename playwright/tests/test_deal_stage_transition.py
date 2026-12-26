@@ -178,23 +178,43 @@ def test_edit_form_locks_stage_but_saves_other_fields(
     expect(crmBoardPage.dealCard("Access", deal.company)).to_contain_text("Updated action")
 
 
-def test_new_deal_form_is_fixed_to_registration(
+def test_new_deal_form_offers_registration_and_access(
     crmBoardPage: CrmBoardPage,
     dealDialog: DealDialog,
     dealAt: Callable[..., int],
 ) -> None:
-    """새 영업기회 화면의 단계는 Registration으로 고정된다"""
+    """새 영업기회 화면에서는 등록과 접근 단계만 고를 수 있고, 거부되면 이유가 보인다"""
     deal = newDeal()
     dealAt(deal, "ACCESS")
-    crmBoardPage.open()
+    crmBoardPage.signInAs("J. Kim")
     crmBoardPage.openDeal("Access", deal.company)
     dealDialog.close()
 
     crmBoardPage.newDealButton().click()
 
-    expect(dealDialog.stage()).to_be_disabled()
     expect(dealDialog.stage()).to_have_value("REGISTRATION")
-    expect(dealDialog.stage()).to_have_accessible_description("New deals start at Registration.")
+    expect(dealDialog.stage()).to_have_accessible_description(
+        "Start at Access only for a repeat order from an existing customer, or if you are a PM or above."
+    )
+    assert dealDialog.stage().locator("option:enabled").all_inner_texts() == ["Registration", "Access"]
+    dealDialog.fillDeal(newDeal().formValues())
+    dealDialog.stage().select_option("ACCESS")
+    expect(dealDialog.field("Probability")).to_have_value("45")
+    assert crmBoardPage.alertAfter(dealDialog.submit).startswith("Only a PM or above can start at Access")
+    dealDialog.expectOpen()
+
+
+def test_pm_starts_deal_at_access(crmBoardPage: CrmBoardPage, dealDialog: DealDialog) -> None:
+    """PM이 화면에서 접근 단계로 바로 등록하면 보드의 접근 단계에 나타난다"""
+    deal = newDeal()
+    crmBoardPage.signInAs("D. Yoon")
+    crmBoardPage.newDealButton().click()
+    dealDialog.fillDeal(deal.formValues())
+    dealDialog.stage().select_option("ACCESS")
+    dealDialog.submit()
+
+    dealDialog.expectClosed()
+    crmBoardPage.expectDealInStage("Access", deal.company)
 
 
 def test_only_owner_can_edit_and_delete_from_dialog(
