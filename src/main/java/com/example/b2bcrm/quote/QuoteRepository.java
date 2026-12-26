@@ -2,13 +2,27 @@ package com.example.b2bcrm.quote;
 
 import java.util.List;
 import java.util.Optional;
+import com.example.b2bcrm.product.ProductFamily;
+import com.example.b2bcrm.user.JobLevel;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface QuoteRepository extends JpaRepository<Quote, Long> {
 
     List<Quote> findByDealIdOrderByIdDesc(Long dealId);
+
+    /** 주문 전 견적 중 이 팀이나 직급의 승인을 기다리는 것. */
+    @Query("""
+        select q from Quote q join fetch q.deal
+        where not exists (select o from SalesOrder o where o.quote = q)
+          and (exists (select a from q.approvals a where a.family = :team and a.approvedAt is null)
+            or (q.requiredLevel in :levels and q.amountApprovedBy is null))
+        order by q.id desc
+        """)
+    List<Quote> findWaitingFor(@Param("team") ProductFamily team, @Param("levels") List<JobLevel> levels);
 
     boolean existsByDealId(Long dealId);
 

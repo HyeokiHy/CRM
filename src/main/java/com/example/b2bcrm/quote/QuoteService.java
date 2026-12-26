@@ -10,6 +10,7 @@ import com.example.b2bcrm.product.Product;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.product.ProductRepository;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
+import com.example.b2bcrm.quote.dto.PendingApprovalResponse;
 import com.example.b2bcrm.quote.dto.QuoteActorRequest;
 import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
@@ -61,6 +62,22 @@ public class QuoteService {
     @Transactional(readOnly = true)
     public List<QuoteResponse> findQuotes(Long dealId) {
         return quoteRepository.findByDealIdOrderByIdDesc(dealId).stream().map(QuoteResponse::from).toList();
+    }
+
+    /** 저장해 둔 알림이 아니라 지금 상태로 계산하므로, 승인되거나 담당이 바뀌면 바로 반영된다. */
+    @Transactional(readOnly = true)
+    public List<PendingApprovalResponse> findPendingApprovals(String approver) {
+        return userService.findByUsername(approver).map(this::pendingApprovalsOf).orElse(List.of());
+    }
+
+    private List<PendingApprovalResponse> pendingApprovalsOf(AppUser user) {
+        List<JobLevel> levels = userService.approvalLevelsOf(user);
+        return quoteRepository.findWaitingFor(user.getTeam(), levels).stream()
+            .map(quote -> PendingApprovalResponse.from(
+                quote,
+                quote.isWaitingForTeam(user.getTeam()) ? user.getTeam() : null,
+                quote.isWaitingForLevel(levels) ? quote.getRequiredLevel() : null))
+            .toList();
     }
 
     @Transactional

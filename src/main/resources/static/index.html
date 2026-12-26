@@ -22,7 +22,11 @@
               <option value="ja">日本語</option>
             </select>
           </label>
-          <button class="ghost" id="notificationsButton" type="button" data-i18n="notifications">Notifications</button>
+          <button class="ghost" id="usersButton" type="button" data-i18n="users">Users</button>
+          <button class="ghost" id="notificationsButton" type="button">
+            <span data-i18n="notifications">Notifications</span>
+            <span class="count-badge" id="pendingApprovalCount" hidden></span>
+          </button>
           <button class="primary" id="newDealButton" type="button" data-i18n="newDeal">New Deal</button>
         </div>
       </header>
@@ -184,6 +188,16 @@
       </div>
     </dialog>
 
+    <dialog id="userDialog" aria-labelledby="userDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="userDialogTitle" data-i18n="users">Users</h2>
+          <button class="icon-button" id="closeUserDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <div id="userList" class="quote-list"></div>
+      </div>
+    </dialog>
+
     <dialog id="notificationDialog" aria-labelledby="notificationDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -246,5 +260,6 @@
     <script src="app.js"></script>
     <script src="quotes.js"></script>
     <script src="notifications.js"></script>
+    <script src="users.js"></script>
   </body>
 </html>

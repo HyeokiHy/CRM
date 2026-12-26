@@ -17,7 +17,7 @@ def test_deal_owner_sees_order_notification(
     waitForNotifications(apiRequestContext, deal)
 
     crmBoardPage.setCurrentUser("S. Lee", "password")
-    page.get_by_role("button", name="Notifications", exact=True).click()
+    crmBoardPage.notificationsButton().click()
 
     message = page.get_by_role("dialog").get_by_text(deal.company)
     expect(message).to_have_count(1)

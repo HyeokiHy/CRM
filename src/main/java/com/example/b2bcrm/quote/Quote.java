@@ -89,6 +89,14 @@ public class Quote {
         return approved ? QuoteStatus.READY : QuoteStatus.APPROVAL_REQUIRED;
     }
 
+    boolean isWaitingForTeam(ProductFamily team) {
+        return approvals.stream().anyMatch(approval -> approval.getFamily() == team && !approval.isApproved());
+    }
+
+    boolean isWaitingForLevel(List<JobLevel> levels) {
+        return requiredLevel != null && amountApprovedBy == null && levels.contains(requiredLevel);
+    }
+
     public void approveAmount(String username) {
         amountApprovedBy = username;
     }
