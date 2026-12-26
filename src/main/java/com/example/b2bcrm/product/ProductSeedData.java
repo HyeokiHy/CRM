@@ -2,12 +2,12 @@ package com.example.b2bcrm.product;
 
 import java.math.BigDecimal;
 import java.util.List;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
 /** 예시 제품. 이미 있는 SKU는 건드리지 않는다. */
 @Component
-public class ProductSeedData implements CommandLineRunner {
+public class ProductSeedData implements SmartInitializingSingleton {
 
     private final ProductRepository productRepository;
 
@@ -16,7 +16,7 @@ public class ProductSeedData implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) {
+    public void afterSingletonsInstantiated() {
         register("PKG-100", "Packaging Film Roll", ProductFamily.PACKAGING,
             tier(1, "120"), tier(50, "110"), tier(200, "95"));
         register("SAF-100", "Safety Sensor Kit", ProductFamily.SAFETY,

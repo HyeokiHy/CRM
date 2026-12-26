@@ -64,6 +64,10 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <!-- 최적화를 줄여 시작하면 비밀번호 해시 확인이 몇 배 느려진다. -->
+          <optimizedLaunch>false</optimizedLaunch>
+        </configuration>
       </plugin>
     </plugins>
   </build>
