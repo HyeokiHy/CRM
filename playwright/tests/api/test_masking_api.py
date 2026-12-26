@@ -25,13 +25,14 @@ def details(deal: DealTestData) -> dict:
         ("같은 팀 영업사원", "Y. Jung", "M. Han", True),
         ("팀이 없는 담당자의 거래를 보는 영업사원", "Y. Jung", "J. Kim", False),
         ("팀이 없는 영업사원", "J. Kim", "Y. Jung", False),
+        ("담당자와 똑같이 팀이 없는 영업사원", "J. Kim", "C. Park", False),
         ("등록되지 않은 담당자의 거래를 보는 영업사원", "J. Kim", "Unknown", False),
         ("PM", "D. Yoon", "J. Kim", True),
         ("다른 팀 팀장", "S. Lee", "Y. Jung", True),
         ("C레벨", "C. Park", "J. Kim", True),
         ("관리자", "Admin", "J. Kim", True),
     ],
-    ids=["owner", "other-team", "same-team", "owner-without-team", "viewer-without-team", "unknown-owner",
+    ids=["owner", "other-team", "same-team", "owner-without-team", "viewer-without-team", "both-without-team", "unknown-owner",
          "pm", "other-team-lead", "c-level", "admin"],
 )
 def test_customer_and_amount_visibility(
