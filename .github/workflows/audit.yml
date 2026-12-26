@@ -51,7 +51,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" freeze > "$RUNNER_TEMP/audit/requirements.txt"
       - name: Check Maven and Python packages
         run: |
-          "$RUNNER_TEMP/osv-scanner" scan source --offline-vulnerabilities --download-offline-databases \
+          "$RUNNER_TEMP/osv-scanner" scan source --no-resolve --offline-vulnerabilities --download-offline-databases \
             -L "$RUNNER_TEMP/audit/maven.cdx.json" -L "$RUNNER_TEMP/audit/requirements.txt"
       # 지금은 npm 패키지를 쓰지 않는다. package-lock.json이 생기면 그때부터 검사한다.
       - name: Check npm packages
