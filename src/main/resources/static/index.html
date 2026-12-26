@@ -198,6 +198,25 @@
       </div>
     </dialog>
 
+    <dialog id="fileDialog" aria-labelledby="fileDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="fileDialogTitle"></h2>
+          <button class="icon-button" id="closeFileDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <form id="fileForm">
+          <label>
+            <span data-i18n="chooseFile">File to upload</span>
+            <input id="fileInput" type="file" required accept=".pdf,.csv,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp" />
+          </label>
+          <button class="primary" type="submit" data-i18n="upload">Upload</button>
+          <p data-i18n="fileHint">PDF, CSV, Excel, PowerPoint, and image files up to 10 MB</p>
+        </form>
+        <p id="fileError" class="quote-error" role="alert" hidden></p>
+        <div id="fileList" class="quote-list"></div>
+      </div>
+    </dialog>
+
     <dialog id="notificationDialog" aria-labelledby="notificationDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -253,6 +272,7 @@
         </div>
         <div class="move-row">
           <button class="ghost quote-button" type="button"></button>
+          <button class="ghost file-button" type="button"></button>
         </div>
       </article>
     </template>
@@ -261,5 +281,6 @@
     <script src="quotes.js"></script>
     <script src="notifications.js"></script>
     <script src="users.js"></script>
+    <script src="files.js"></script>
   </body>
 </html>

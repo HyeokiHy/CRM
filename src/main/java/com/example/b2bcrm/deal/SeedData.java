@@ -19,6 +19,7 @@ public class SeedData implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        userService.hashPlainPasswords();
         userService.ensureDefaultUsers();
 
         if (dealRepository.count() > 0) {

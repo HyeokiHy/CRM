@@ -55,6 +55,8 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | 견적 수량 구간별 단가, 같은 제품 합산, 수량 범위 | REST API / UI E2E | 잘못된 견적 금액 |
 | 견적 작성·주문 권한, 제품군 팀 승인, 금액별 직급 승인 | REST API / UI E2E | 권한 없는 견적과 주문 |
 | 테스트 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
+| 첨부 파일 형식·크기·권한 | REST API / UI E2E | 위험한 파일 저장, 권한 없는 변경 |
+| SQL 입력, 반복 로그인 실패, 동시 시도 | REST API | 데이터 유출, 비밀번호 추측 |
 | 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
 
@@ -178,6 +180,21 @@ Deal 카드의 `Quotes`에서 제품과 수량으로 견적을 만들고 주문�
 - 견적이 있는 Deal은 삭제할 수 없습니다.
 - 주문이 확정되면 Deal 담당자에게 알림이 생깁니다. 상단의 `Notifications`에서 현재 사용자의 알림을 볼 수 있습니다. 알림은 비동기로 만들어지며, 실패해도 주문은 유지되고 다시 시도하지 않습니다.
 
+### 첨부 파일
+
+Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있는 담당자와 관리자만 올리고 지울 수 있고, 받기는 로그인한 사용자라면 누구나 할 수 있습니다.
+
+- 허용: PDF, CSV, Excel(`xls`, `xlsx`), PowerPoint(`ppt`, `pptx`), 이미지(`jpg`, `jpeg`, `png`, `gif`, `webp`). 파일당 10MB까지입니다.
+- 확장자만 바꾼 파일을 막기 위해 내용도 확인합니다. 매크로가 든 `xlsx`, `pptx`와 암호를 건 Office 파일은 올릴 수 없습니다.
+- 파일은 DB에 저장하며 Deal을 지우면 함께 지워집니다.
+
+### 보안
+
+- **비밀번호:** 솔트를 넣은 PBKDF2 해시로 저장합니다. 이전 버전의 평문 비밀번호는 시작할 때 해시로 바뀝니다.
+- **로그인 제한:** 비밀번호를 5번 연속 틀리면 그 계정을 15분 동안 잠급니다(`LOGIN_MAX_FAILURES`, `LOGIN_LOCK_DURATION`).
+- **SQL 인젝션:** 모든 조회가 입력값을 파라미터로 전달합니다. 테스트가 주요 입력에 SQL을 넣어 확인합니다.
+- **라이브러리:** `Dependency audit`이 PR, master 병합, 매주 월요일에 Maven, Python, npm 패키지의 알려진 취약점을 검사합니다.
+
 ## Tech Stack
 
 | 영역 | 기술 |
@@ -196,7 +213,7 @@ mvn spring-boot:run
 ```
 
 - Web: http://localhost:8081
-- H2 Console: http://localhost:8081/h2-console
+- H2 Console: 환경 변수 `H2_CONSOLE_ENABLED=true`로 실행하면 http://localhost:8081/h2-console 에서 쓸 수 있습니다. SQL을 직접 실행하는 화면이라 기본으로 꺼져 있습니다.
 - JDBC URL: `jdbc:h2:mem:b2b_crm`, User: `sa`, Password: 비워두기
 
 로컬 PostgreSQL은 기존 `postgres` profile과 환경변수로 실행할 수 있습니다.
@@ -215,9 +232,11 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 ## Limitations
 
 - 인증은 Business Rule 시연을 위한 단순 username/password 비교이며 Spring Security를 사용하지 않습니다.
-- 데모 사용자 비밀번호는 평문으로 저장됩니다. 실제 서비스라면 hashing, secret 관리, session/token, authorization 정책이 필요합니다.
+- 데모 사용자의 비밀번호는 이 문서에 공개되어 있고, 사용자 생성과 목록 조회 API는 로그인을 요구하지 않습니다. 실제 서비스라면 secret 관리, session/token, 조회 authorization, HTTPS가 필요합니다.
+- 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
+- 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
-- 현재 자동화 범위는 주요 Stage Rule과 Deal CRUD 중심이며 성능, 접근성, 보안 테스트는 포함하지 않습니다.
+- 현재 자동화 범위는 주요 Stage Rule과 Deal CRUD 중심이며 성능과 접근성 테스트는 포함하지 않습니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.
 
 ## License

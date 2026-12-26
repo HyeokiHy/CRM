@@ -10,10 +10,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class UserMapper {
 
+    /** 비밀번호는 해시로 바꿔야 하므로 여기서 옮기지 않는다. */
     public AppUser toEntity(UserCreateRequest request) {
         AppUser user = new AppUser();
         user.setUsername(request.getUsername().trim());
-        user.setPassword(request.getPassword());
         user.setRole(AppUserRole.USER);
         user.assign(JobLevel.SALES, null);
         return user;

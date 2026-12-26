@@ -1,0 +1,62 @@
+name: Dependency audit
+
+# 사용 중인 라이브러리 버전에 알려진 취약점이 있으면 실패한다.
+# 코드가 그대로여도 취약점은 새로 공개되므로 매주 한 번 더 확인한다.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: "17 0 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install OSV-Scanner
+        env:
+          VERSION: v2.8.1
+          SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/${VERSION}/osv-scanner_linux_amd64"
+          echo "$SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      # pom.xml과 requirements.txt에는 버전이 다 적혀 있지 않다. 실제로 쓰는 버전 목록을 만들어 검사한다.
+      - name: List exact versions
+        run: |
+          mkdir "$RUNNER_TEMP/audit"
+          mvn --batch-mode --no-transfer-progress --quiet org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom \
+            -DoutputFormat=json -DoutputDirectory="$RUNNER_TEMP/audit" -DoutputName=maven.cdx -DincludeTestScope=true
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r playwright/requirements.txt
+          "$RUNNER_TEMP/venv/bin/pip" freeze > "$RUNNER_TEMP/audit/requirements.txt"
+      - name: Check Maven and Python packages
+        run: |
+          "$RUNNER_TEMP/osv-scanner" scan source --offline-vulnerabilities --download-offline-databases \
+            -L "$RUNNER_TEMP/audit/maven.cdx.json" -L "$RUNNER_TEMP/audit/requirements.txt"
+      # 지금은 npm 패키지를 쓰지 않는다. package-lock.json이 생기면 그때부터 검사한다.
+      - name: Check npm packages
+        run: |
+          git ls-files -z -- package-lock.json '**/package-lock.json' | while IFS= read -r -d '' lock; do
+            echo "npm audit: $lock"
+            (cd "$(dirname "$lock")" && npm audit --package-lock-only)
+          done
