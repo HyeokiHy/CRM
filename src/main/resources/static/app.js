@@ -456,6 +456,7 @@ function renderDealCard(deal) {
   card.querySelectorAll(".move-button").forEach((button) => {
     const direction = button.dataset.direction;
     button.disabled =
+      deal.masked ||
       (direction === "back" && currentIndex === 0) ||
       (direction === "next" && currentIndex === stages.length - 1);
     button.textContent = direction === "back" ? t("prev") : t("next");

@@ -133,7 +133,7 @@ docker compose down
 Registration → Access → Go - No Go → Award → Closed
 ```
 
-CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 검색/필터, 금액 summary를 제공합니다. Stage 이동 시 고객정보와 예산, 기회 장소와 예상 품목, Admin 승인, Owner/Admin 권한을 순차적으로 확인합니다.
+CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 검색/필터, 금액 summary를 제공합니다. Stage 이동 시 고객정보와 예산, 기회 장소와 예상 품목, Admin 승인, Owner/Admin 권한을 순차적으로 확인합니다. 단계는 담당자와 같은 팀, PM 이상, 관리자만 옮길 수 있고, Award 승인은 관리자, 종료와 종료 되돌리기는 담당자와 관리자만 할 수 있습니다.
 
 데모 사용자:
 
@@ -251,7 +251,6 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 ## Limitations
 
 - 데모 사용자의 비밀번호는 이 문서에 공개되어 있고, 첫 로그인 때 변경을 요구하지 않습니다. 관리자는 한 명이라 비밀번호를 잊으면 화면에서 초기화할 수 없습니다. 실제 서비스라면 데모 사용자 제거, secret 관리, HTTPS가 필요합니다.
-- 고객 정보와 금액이 가려진 Deal도 앞 단계(Registration → Go - No Go)와 종료 전 되돌리기는 누구나 이동할 수 있습니다.
 - 세션도 앱 메모리에 있어, 앱을 다시 시작하면 모두 다시 로그인해야 합니다.
 - 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
 - 첨부 파일의 악성코드는 검사하지 않습니다.

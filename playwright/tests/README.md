@@ -46,12 +46,12 @@ playwright/tests/
 - **Award → Closed**: 비소유자를 거부하고 Deal owner를 허용하는지 검증합니다.
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
-- **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 방향이 잘못되면 거부합니다.
+- **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 다른 팀 영업사원의 이동은 앞뒤 모두 거부합니다. 방향이 잘못되면 거부합니다.
 - **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
 - **Attachments**: 허용 형식, 확장자만 바꾼 파일, 크기, 권한, Deal 삭제 시 정리를 검증합니다.
 - **Login**: 로그인·로그아웃 화면, 세션이 끝났을 때 로그인 화면으로 돌아가는지 검증합니다. 다른 테스트는 `apiAs("사용자")`와 `signInAs("사용자")`로 이미 로그인한 세션을 다시 씁니다.
 - **Password**: 본인 변경, 관리자 초기화, 임시 비밀번호의 변경 강제, 다른 세션 종료와 추측 제한을 검증합니다.
-- **Masking**: 다른 팀 Deal의 고객 정보와 금액이 조회, 검색, 단계 이동, 견적, 알림, 첨부 파일 어디에서도 나오지 않는지 직급과 팀별로 검증합니다.
+- **Masking**: 다른 팀 Deal의 고객 정보와 금액이 조회, 검색, 등록, 견적, 알림, 첨부 파일 어디에서도 나오지 않는지 직급과 팀별로 검증합니다.
 - **Security**: 로그인 없는 요청과 CSRF 토큰 없는 변경을 거부하는지, 세션이 로그인마다 바뀌고 로그아웃하면 끝나는지, 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
 - **User management**: 관리자만 직급과 팀을 바꿀 수 있고, 바뀐 팀에 승인 요청이 바로 나타나는지 검증합니다.
 - **Pending approvals**: 승인 요청이 담당 팀과 직급에게만 보이고 승인하면 사라지는지 검증합니다.
@@ -70,6 +70,7 @@ playwright/tests/
 | Access → Go - No Go는 location과 expected items 필요 | UI move | `400`, service message, Access 상태가 변경되지 않음 |
 | Go - No Go → Award는 Admin 필요 | UI authorization | 일반 사용자는 `403`, Admin은 `200`, Award 및 probability 75 |
 | Award → Closed는 owner 또는 Admin 필요 | UI authorization | 비소유자는 `403`, owner는 `200`, Closed 및 probability 100 |
+| 단계 이동은 담당자의 팀, PM 이상, Admin만 가능 | Move API 및 보드 | 다른 팀 영업사원은 `403`, Stage 유지. 화면에서는 버튼 잠김 |
 | Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
 | 수정으로는 Stage를 바꿀 수 없음 | Edit form 및 Update API | `400`, 기존 값 유지. 화면에서는 Stage 항목 잠김 |
 | 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인하지 않으면 `401` |
