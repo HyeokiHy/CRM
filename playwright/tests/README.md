@@ -74,7 +74,7 @@ playwright/tests/
 | Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
 | 수정으로는 Stage를 바꿀 수 없음 | Edit form 및 Update API | `400`, 기존 값 유지. 화면에서는 Stage 항목 잠김 |
 | 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인하지 않으면 `401` |
-| 새 Deal은 Registration에서만 생성 | Create API 및 dialog | 다른 단계는 `400`. 화면에서는 Registration으로 고정 |
+| 새 Deal은 Registration에서 생성, 재주문이거나 PM 이상이면 Access 가능 | Create API 및 dialog | 조건이 안 맞는 Access는 `403`, 그 이후 단계는 `400`. 화면에서는 두 단계만 선택 가능 |
 | Deal CRUD endpoint는 resource 상태를 반영 | Deal API lifecycle | 생성 `201`, 조회/수정 `200`, 삭제 `204`, 이후 조회 `404` |
 
 위 status code와 message는 `DealController`, `DealService`, `GlobalExceptionHandler` 구현을 기준으로 작성했습니다.

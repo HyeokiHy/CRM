@@ -14,7 +14,9 @@ import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
 import com.example.b2bcrm.deal.mapper.DealMapper;
 import com.example.b2bcrm.quote.QuoteRepository;
+import com.example.b2bcrm.quote.SalesOrderRepository;
 import com.example.b2bcrm.user.AppUser;
+import com.example.b2bcrm.user.JobLevel;
 import com.example.b2bcrm.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ public class DealService {
     private final DealMapper dealMapper;
     private final DealVisibility dealVisibility;
     private final QuoteRepository quoteRepository;
+    private final SalesOrderRepository orderRepository;
     private final AttachmentRepository attachmentRepository;
 
     public DealService(
@@ -37,6 +40,7 @@ public class DealService {
         DealMapper dealMapper,
         DealVisibility dealVisibility,
         QuoteRepository quoteRepository,
+        SalesOrderRepository orderRepository,
         AttachmentRepository attachmentRepository
     ) {
         this.dealRepository = dealRepository;
@@ -44,6 +48,7 @@ public class DealService {
         this.dealMapper = dealMapper;
         this.dealVisibility = dealVisibility;
         this.quoteRepository = quoteRepository;
+        this.orderRepository = orderRepository;
         this.attachmentRepository = attachmentRepository;
     }
 
@@ -70,6 +75,10 @@ public class DealService {
     public DealResponse createDeal(DealCreateRequest request) {
         requireCreatableStage(request.getStage());
         Deal deal = dealMapper.toEntity(request);
+        if (deal.getStage() == DealStage.ACCESS) {
+            requireAccessStart(deal, userService.currentUser());
+            requireCustomerAndBudget(deal);
+        }
         return toResponse(dealRepository.save(deal));
     }
 
@@ -183,10 +192,26 @@ public class DealService {
     }
 
     private void requireCreatableStage(DealStage stage) {
-        if (stage != DealStage.REGISTRATION) {
+        if (stage != DealStage.REGISTRATION && stage != DealStage.ACCESS) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
-                "New deals must start at Registration."
+                "New deals must start at Registration or Access."
+            );
+        }
+    }
+
+    /**
+     * 현장에서 미리 합의할 수 있는 PM 이상과 관리자는 어느 고객이든, 영업사원은 재주문만 Access에서 시작할 수 있다.
+     * 다른 팀의 고객인지 알아낼 수 없도록 본인이 볼 수 있는 Deal의 주문만 재주문의 근거로 본다.
+     */
+    private void requireAccessStart(Deal deal, AppUser actor) {
+        if (userService.isAdmin(actor) || actor.getJobLevel().isAtLeast(JobLevel.PM)) {
+            return;
+        }
+        if (orderRepository.findOrderedDeals(deal.getCompany()).stream().noneMatch(dealVisibility.visibleTo(actor))) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Only a PM or above can start at Access, unless your team already has an order from this company."
             );
         }
     }
