@@ -4,7 +4,6 @@ import pytest
 from playwright.sync_api import APIRequestContext
 
 from data import file_samples as files
-from data.deal_api import moveDeal
 from data.deal_test_data import DealTestData, newDeal
 from data.quote_api import approveFamily, createQuote
 
@@ -67,14 +66,13 @@ def test_search_does_not_reveal_masked_values(apiAs: ApiAs, dealAt: Callable[...
     assert found("J. Kim", "S. Lee")
 
 
-def test_changing_masked_deal_does_not_reveal_it(apiAs: ApiAs, dealAt: Callable[..., int]) -> None:
-    """단계를 옮기거나 남의 이름으로 등록해도 응답에서 가려진 값을 볼 수 없다"""
-    dealId = dealAt(newDeal(owner="S. Lee"))
+def test_deal_created_for_other_team_is_masked(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:
+    """다른 팀 담당자의 이름으로 등록하면 응답에서도 내용이 가려진다"""
+    created = apiAs("J. Kim").post("/api/deals", data=newDeal(owner="S. Lee").apiPayload())
 
-    moved = moveDeal(apiAs("J. Kim"), dealId, "next")
-
-    assert (moved.status, moved.json()["masked"], moved.json()["company"], moved.json()["value"]) == (
-        200, True, None, None)
+    assert (created.status, created.json()["masked"], created.json()["company"], created.json()["value"]) == (
+        201, True, None, None)
+    assert apiRequestContext.delete(f"/api/deals/{created.json()['id']}").status == 204
 
 
 def test_quote_of_masked_deal_shows_only_status(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:

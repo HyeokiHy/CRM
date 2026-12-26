@@ -22,6 +22,7 @@
     "UserService.assignUser": "직급·팀 저장",
     "UserService.requireUserAdmin": "사용자 관리 권한 확인",
     "DealVisibility.visibleTo": "고객 정보·금액 열람 범위",
+    "DealService.requireMovePermission": "단계 이동 권한 확인",
     "DealService.requireVisible": "첨부 파일 열람 권한 확인",
     "DealService.toResponse": "볼 수 없는 값 가리기",
     "QuoteService.toResponse": "볼 수 없는 견적 가리기",

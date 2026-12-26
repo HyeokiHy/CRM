@@ -9,9 +9,9 @@ from pages.crm_board_page import CrmBoardPage
 def test_board_hides_other_team_customer_and_amount(
     page: Page, crmBoardPage: CrmBoardPage, dealAt: Callable[..., int],
 ) -> None:
-    """영업사원의 보드에서 다른 팀 거래는 고객사와 금액이 가려지고 합계에서 빠진다"""
+    """영업사원의 보드에서 다른 팀 거래는 고객사와 금액이 가려지고 단계를 옮길 수 없으며 합계에서 빠진다"""
     deal = newDeal(owner="S. Lee", value=123_456)
-    dealId = dealAt(deal)
+    dealId = dealAt(deal, "ACCESS")
 
     crmBoardPage.signInAs("J. Kim")
 
@@ -20,7 +20,8 @@ def test_board_hides_other_team_customer_and_amount(
     expect(card).to_contain_text("S. Lee - Dec 31, 2026")
     expect(card.locator(".value")).to_have_text("Hidden")
     expect(card.locator(".deal-main")).to_be_disabled()
-    expect(card.get_by_role("button", name="Files")).to_be_disabled()
+    for name in ("Files", "Prev", "Next"):
+        expect(card.get_by_role("button", name=name)).to_be_disabled()
     expect(page.locator("body")).not_to_contain_text(deal.company)
     expect(page.get_by_text("Deals of other teams hide customer and amount")).to_be_visible()
 

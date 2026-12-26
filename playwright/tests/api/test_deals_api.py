@@ -161,6 +161,42 @@ def test_unknown_direction_keeps_stage(
 
 
 @pytest.mark.parametrize(
+    ("name", "actor", "owner", "allowed"),
+    [
+        ("담당 영업사원", "J. Kim", "J. Kim", True),
+        ("같은 팀 영업사원", "Y. Jung", "M. Han", True),
+        ("다른 팀 영업사원", "Y. Jung", "S. Lee", False),
+        ("담당자와 똑같이 팀이 없는 영업사원", "J. Kim", "C. Park", False),
+        ("PM", "D. Yoon", "J. Kim", True),
+        ("다른 팀 팀장", "S. Lee", "Y. Jung", True),
+        ("C레벨", "C. Park", "J. Kim", True),
+        ("관리자", "Admin", "J. Kim", True),
+    ],
+    ids=["owner", "same-team", "other-team", "both-without-team", "pm", "other-team-lead", "c-level", "admin"],
+)
+def test_move_permission(
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    dealAt: Callable[..., int],
+    name: str,
+    actor: str,
+    owner: str,
+    allowed: bool,
+) -> None:
+    """단계 이동 권한: {name}"""
+    dealId = dealAt(newDeal(owner=owner), "ACCESS")
+
+    for direction, stage in (("next", "GO_NO_GO"), ("back", "ACCESS")):
+        moved = moveDeal(apiAs(actor), dealId, direction)
+        assert moved.status == (200 if allowed else 403)
+        if not allowed:
+            assert moved.json()["message"] == (
+                "Only the owner's team, a PM or above, or an admin can move this deal.")
+        saved = apiRequestContext.get(f"/api/deals/{dealId}").json()
+        assert saved["stageCode"] == (stage if allowed else "ACCESS")
+
+
+@pytest.mark.parametrize(
     ("name", "actor", "status", "stage", "probability"),
     [
         ("담당자", "J. Kim", 200, "AWARD", 75),

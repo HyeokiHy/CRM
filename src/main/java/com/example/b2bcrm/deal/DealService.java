@@ -89,6 +89,7 @@ public class DealService {
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
         Deal deal = getDeal(id);
         AppUser actor = userService.currentUser();
+        requireMovePermission(deal, actor);
         DealStage nextStage;
 
         if ("next".equalsIgnoreCase(request.getDirection())) {
@@ -110,6 +111,14 @@ public class DealService {
 
     private DealResponse toResponse(Deal deal) {
         return dealMapper.toResponse(deal, dealVisibility.visibleTo(userService.currentUser()).test(deal));
+    }
+
+    /** 내용을 볼 수 있는 사람만 옮길 수 있다. Award 승인, 종료, 종료 되돌리기는 여기에 더해 따로 확인한다. */
+    private void requireMovePermission(Deal deal, AppUser actor) {
+        if (!dealVisibility.visibleTo(actor).test(deal)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Only the owner's team, a PM or above, or an admin can move this deal.");
+        }
     }
 
     private void validateForwardMove(Deal deal, DealStage nextStage, AppUser actor) {
