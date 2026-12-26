@@ -28,7 +28,7 @@ playwright/tests/
 ├── test_order_notification.py
 ├── test_quote_order.py
 ├── test_files.py
-├── test_user_creation.py
+├── test_login.py
 └── test_user_management.py
 ```
 
@@ -44,10 +44,11 @@ playwright/tests/
 - **Award → Closed**: 비소유자를 거부하고 Deal owner를 허용하는지 검증합니다.
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
-- **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 비밀번호나 방향이 잘못되면 거부합니다.
+- **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 방향이 잘못되면 거부합니다.
 - **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
 - **Attachments**: 허용 형식, 확장자만 바꾼 파일, 크기, 권한, Deal 삭제 시 정리를 검증합니다.
-- **Security**: 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
+- **Login**: 로그인·로그아웃 화면, 세션이 끝났을 때 로그인 화면으로 돌아가는지 검증합니다. 다른 테스트는 `apiAs("사용자")`와 `signInAs("사용자")`로 이미 로그인한 세션을 다시 씁니다.
+- **Security**: 로그인 없는 요청과 CSRF 토큰 없는 변경을 거부하는지, 세션이 로그인마다 바뀌고 로그아웃하면 끝나는지, 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
 - **User management**: 관리자만 직급과 팀을 바꿀 수 있고, 바뀐 팀에 승인 요청이 바로 나타나는지 검증합니다.
 - **Pending approvals**: 승인 요청이 담당 팀과 직급에게만 보이고 승인하면 사라지는지 검증합니다.
 - **Quote API**: 수량 구간별 단가, 작성·주문 권한, 제품군 팀 승인과 금액별 직급 승인, 테스트 승인 키의 유효 범위, 중복 주문과 견적이 있는 Deal의 삭제 거부를 검증합니다.

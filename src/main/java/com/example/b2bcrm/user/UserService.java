@@ -6,10 +6,10 @@ import java.util.Optional;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.user.dto.UserAssignRequest;
 import com.example.b2bcrm.user.dto.UserCreateRequest;
-import com.example.b2bcrm.user.dto.UserListRequest;
 import com.example.b2bcrm.user.dto.UserResponse;
 import com.example.b2bcrm.user.mapper.UserMapper;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -34,6 +34,7 @@ public class UserService {
     }
 
     public UserResponse createUser(UserCreateRequest request) {
+        requireUserAdmin();
         String username = request.getUsername().trim();
         if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists.");
@@ -44,26 +45,33 @@ public class UserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    public List<UserResponse> findUsers(UserListRequest request) {
-        requireUserAdmin(authenticate(request.username(), request.password()));
+    public List<UserResponse> findUsers() {
+        requireUserAdmin();
         return userRepository.findAllByOrderByUsername().stream().map(userMapper::toResponse).toList();
     }
 
     public UserResponse assignUser(Long id, UserAssignRequest request) {
-        requireUserAdmin(authenticate(request.username(), request.password()));
+        requireUserAdmin();
         AppUser user = userRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
         user.assign(request.jobLevel(), request.team());
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    private void requireUserAdmin(AppUser actor) {
-        if (!isAdmin(actor)) {
+    private void requireUserAdmin() {
+        if (!isAdmin(currentUser())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can manage users.");
         }
     }
 
-    public Optional<AppUser> findByUsername(String username) {
+    /** 지금 로그인한 사용자. 매번 DB에서 읽으므로 직급이나 팀이 바뀌면 다시 로그인하지 않아도 반영된다. */
+    public AppUser currentUser() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return findByUsername(username)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Log in to continue."));
+    }
+
+    private Optional<AppUser> findByUsername(String username) {
         return userRepository.findByUsernameIgnoreCase(username.trim());
     }
 

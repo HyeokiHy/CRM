@@ -73,8 +73,7 @@ def test_go_no_go_to_award_requires_admin_and_allows_admin_approval(
     """관리자만 Go - No Go에서 Award로 승인할 수 있다"""
     deal = newDeal()
     dealAt(deal, "GO_NO_GO")
-    crmBoardPage.open()
-    crmBoardPage.setCurrentUser("J. Kim", "password")
+    crmBoardPage.signInAs("J. Kim")
 
     rejected = moveNext(page, crmBoardPage, "Go - No Go", deal.company)
 
@@ -84,7 +83,7 @@ def test_go_no_go_to_award_requires_admin_and_allows_admin_approval(
     )
     crmBoardPage.expectDealInStage("Go - No Go", deal.company)
 
-    crmBoardPage.setCurrentUser("Admin", "Admin")
+    crmBoardPage.signInAs("Admin")
     approved = moveNext(page, crmBoardPage, "Go - No Go", deal.company)
 
     assert approved.status == 200
@@ -101,8 +100,7 @@ def test_award_to_closed_requires_owner_or_admin(
     """다른 사용자는 Award를 종료할 수 없고 담당자는 종료할 수 있다"""
     deal = newDeal(owner="J. Kim")
     dealAt(deal, "AWARD")
-    crmBoardPage.open()
-    crmBoardPage.setCurrentUser("S. Lee", "password")
+    crmBoardPage.signInAs("S. Lee")
 
     rejected = moveNext(page, crmBoardPage, "Award", deal.company)
 
@@ -112,7 +110,7 @@ def test_award_to_closed_requires_owner_or_admin(
     )
     crmBoardPage.expectDealInStage("Award", deal.company)
 
-    crmBoardPage.setCurrentUser("J. Kim", "password")
+    crmBoardPage.signInAs("J. Kim")
     closed = moveNext(page, crmBoardPage, "Award", deal.company)
 
     assert closed.status == 200
@@ -129,8 +127,7 @@ def test_deal_can_be_moved_back_until_first_stage(
     """이전 버튼으로 되돌리고, 첫 단계에서는 이전 버튼을 쓸 수 없다"""
     deal = newDeal()
     dealAt(deal, "ACCESS")
-    crmBoardPage.open()
-    crmBoardPage.setCurrentUser("J. Kim", "password")
+    crmBoardPage.signInAs("J. Kim")
 
     moved = moveDeal(page, crmBoardPage, "Access", deal.company, "back")
 
@@ -150,8 +147,7 @@ def test_rejected_move_shows_reason(
     """단계 이동이 거부되면 화면에 이유를 보여준다"""
     deal = newDeal(owner="J. Kim")
     dealAt(deal, "AWARD")
-    crmBoardPage.open()
-    crmBoardPage.setCurrentUser("S. Lee", "password")
+    crmBoardPage.signInAs("S. Lee")
 
     message = crmBoardPage.alertAfter(lambda: crmBoardPage.moveDeal("Award", deal.company, "next"))
 
@@ -212,18 +208,13 @@ def test_only_owner_can_edit_and_delete_from_dialog(
     crmBoardPage.open()
     reason = "Only the deal owner or an admin can edit or delete a deal."
 
-    crmBoardPage.setCurrentUser("S. Lee", "password")
+    crmBoardPage.signInAs("S. Lee")
     crmBoardPage.openDeal("Registration", deal.company)
     assert crmBoardPage.alertAfter(dealDialog.submit) == reason
     assert crmBoardPage.alertAfter(dealDialog.delete) == reason
     dealDialog.close()
 
-    crmBoardPage.setCurrentUser("J. Kim", "")
-    crmBoardPage.openDeal("Registration", deal.company)
-    assert crmBoardPage.alertAfter(dealDialog.delete) == "Enter the current user's username and password."
-    dealDialog.close()
-
-    crmBoardPage.setCurrentUser("J. Kim", "password")
+    crmBoardPage.signInAs("J. Kim")
     crmBoardPage.openDeal("Registration", deal.company)
     dealDialog.delete()
     dealDialog.expectClosed()

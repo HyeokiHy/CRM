@@ -175,7 +175,6 @@ async function createQuote() {
     body: JSON.stringify({
       dealId: quoteDeal.id,
       lines: readQuoteLines().map(({ product, quantity }) => ({ productId: product.id, quantity })),
-      ...credentials(),
     }),
   });
   quoteLines.replaceChildren();
@@ -229,7 +228,7 @@ function renderQuote(quote) {
 async function postQuote(quote, action, body = {}) {
   await request(`/api/quotes/${quote.id}/${action}`, {
     method: "POST",
-    body: JSON.stringify({ ...body, ...credentials() }),
+    body: JSON.stringify(body),
   });
   await loadQuotes();
 }

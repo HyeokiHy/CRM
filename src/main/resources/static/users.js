@@ -1,6 +1,8 @@
 // 관리자가 사용자의 직급과 팀을 지정하는 화면. app.js와 quotes.js의 함수를 함께 쓴다.
 const userTranslations = {
   en: {
+    initialPassword: "Initial password",
+    teamName: (team) => `${team} team`,
     users: "Users",
     jobLevel: "Level",
     team: "Team",
@@ -10,6 +12,8 @@ const userTranslations = {
     jobLevelNames: { SALES: "Sales", PM: "PM", TEAM_LEAD: "Team lead", C_LEVEL: "C-level" },
   },
   ko: {
+    initialPassword: "첫 비밀번호",
+    teamName: (team) => `${team} 팀`,
     users: "사용자 관리",
     jobLevel: "직급",
     team: "팀",
@@ -19,6 +23,8 @@ const userTranslations = {
     jobLevelNames: { SALES: "영업사원", PM: "PM", TEAM_LEAD: "팀장", C_LEVEL: "C레벨" },
   },
   ja: {
+    initialPassword: "初期パスワード",
+    teamName: (team) => `${team}チーム`,
     users: "ユーザー管理",
     jobLevel: "役職",
     team: "チーム",
@@ -33,13 +39,20 @@ applyLanguage();
 
 const userDialog = document.querySelector("#userDialog");
 const userList = document.querySelector("#userList");
+const createUserForm = document.querySelector("#createUserForm");
+const createUserResult = document.querySelector("#createUserResult");
+
+async function loadUsers() {
+  userList.replaceChildren(...(await request("/api/users")).map(renderUser));
+}
 
 async function openUsers() {
+  createUserForm.reset();
+  createUserResult.textContent = "";
   userList.replaceChildren();
   userDialog.showModal();
   try {
-    const users = await request("/api/users/list", { method: "POST", body: JSON.stringify(credentials()) });
-    userList.replaceChildren(...users.map(renderUser));
+    await loadUsers();
   } catch (error) {
     userList.replaceChildren(make("p", "quote-error", error.message));
   }
@@ -68,7 +81,7 @@ function renderUser(user) {
     try {
       await request(`/api/users/${user.id}/assignment`, {
         method: "PATCH",
-        body: JSON.stringify({ jobLevel: jobLevel.value, team: team.value || null, ...credentials() }),
+        body: JSON.stringify({ jobLevel: jobLevel.value, team: team.value || null }),
       });
       result.textContent = t("saved");
     } catch (error) {
@@ -83,3 +96,22 @@ function renderUser(user) {
 
 document.querySelector("#usersButton").addEventListener("click", openUsers);
 document.querySelector("#closeUserDialogButton").addEventListener("click", () => userDialog.close());
+
+createUserForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = createUserForm.querySelector("button");
+  button.disabled = true;
+  try {
+    const created = await request("/api/users", {
+      method: "POST",
+      body: JSON.stringify(Object.fromEntries(new FormData(createUserForm))),
+    });
+    createUserForm.reset();
+    createUserResult.textContent = t("userCreated")(created.username);
+    await loadUsers();
+  } catch (error) {
+    createUserResult.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});

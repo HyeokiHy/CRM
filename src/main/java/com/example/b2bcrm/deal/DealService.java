@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import com.example.b2bcrm.attachment.AttachmentRepository;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
-import com.example.b2bcrm.deal.dto.DealDeleteRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
@@ -68,7 +67,7 @@ public class DealService {
 
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
         Deal deal = getDeal(id);
-        requireEditPermission(deal, userService.authenticate(request.getUsername(), request.getPassword()));
+        requireEditPermission(deal, userService.currentUser());
         if (request.getStage() != deal.getStage()) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -81,7 +80,7 @@ public class DealService {
 
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
         Deal deal = getDeal(id);
-        AppUser actor = userService.authenticate(request.getUsername(), request.getPassword());
+        AppUser actor = userService.currentUser();
         DealStage nextStage;
 
         if ("next".equalsIgnoreCase(request.getDirection())) {
@@ -194,9 +193,9 @@ public class DealService {
     }
 
     @Transactional
-    public void deleteDeal(Long id, DealDeleteRequest request) {
+    public void deleteDeal(Long id) {
         Deal deal = getDeal(id);
-        requireEditPermission(deal, userService.authenticate(request.getUsername(), request.getPassword()));
+        requireEditPermission(deal, userService.currentUser());
         if (quoteRepository.existsByDealId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal with quotes cannot be deleted.");
         }

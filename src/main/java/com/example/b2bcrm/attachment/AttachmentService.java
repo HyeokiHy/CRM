@@ -34,9 +34,8 @@ public class AttachmentService {
         return attachmentRepository.findSummaries(dealId);
     }
 
-    public AttachmentResponse upload(Long dealId, MultipartFile file, String username, String password)
-        throws IOException {
-        AppUser actor = userService.authenticate(username, password);
+    public AttachmentResponse upload(Long dealId, MultipartFile file) throws IOException {
+        AppUser actor = userService.currentUser();
         Deal deal = dealService.getEditableDeal(dealId, actor);
         String fileName = cleanName(file.getOriginalFilename());
         byte[] content = file.getBytes();
@@ -45,14 +44,13 @@ public class AttachmentService {
             attachmentRepository.save(new Attachment(deal, fileName, content, actor.getUsername())));
     }
 
-    public Attachment download(Long id, AttachmentActorRequest request) {
-        userService.authenticate(request.username(), request.password());
+    public Attachment download(Long id) {
         return getAttachment(id);
     }
 
     @Transactional
-    public void delete(Long id, AttachmentActorRequest request) {
-        AppUser actor = userService.authenticate(request.username(), request.password());
+    public void delete(Long id) {
+        AppUser actor = userService.currentUser();
         Attachment attachment = getAttachment(id);
         dealService.getEditableDeal(attachment.getDeal().getId(), actor);
         attachmentRepository.delete(attachment);
