@@ -26,11 +26,11 @@ def test_created_user_can_sign_in_without_admin_rights(
     """생성한 사용자는 로그인할 수 있지만 관리자 권한은 없다"""
     username = f"QA {uuid4().hex[:8]}"
 
-    created = createUser(apiRequestContext, f"  {username} ", "secret-1", role="ADMIN")
+    created = createUser(apiRequestContext, f"  {username} ", "secret-1", role="ADMIN", jobLevel="C_LEVEL", team="ENERGY")
 
     assert created.status == 201
     body = created.json()
-    assert body == {"id": body["id"], "username": username, "role": "USER"}
+    assert body == {"id": body["id"], "username": username, "role": "USER", "jobLevel": "SALES", "team": None}
     assert created.headers["location"] == f"/api/users/{body['id']}"
     assert moveNewDeal(apiRequestContext, dealAt, "REGISTRATION", username, "secret-1").status == 200
     assert moveNewDeal(apiRequestContext, dealAt, "GO_NO_GO", username, "secret-1").status == 403

@@ -11,6 +11,10 @@ class QuoteDialog:
     def product(self) -> Locator:
         return self.dialog.get_by_role("combobox", name="Product", exact=True)
 
+    def close(self) -> None:
+        self.button("Close").click()
+        expect(self.dialog).not_to_be_visible()
+
     def expectReady(self) -> None:
         expect(self.product()).to_have_count(1)
 

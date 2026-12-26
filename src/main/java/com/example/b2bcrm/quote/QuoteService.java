@@ -10,8 +10,13 @@ import com.example.b2bcrm.product.Product;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.product.ProductRepository;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
+import com.example.b2bcrm.quote.dto.QuoteActorRequest;
+import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
 import com.example.b2bcrm.quote.dto.QuoteResponse;
+import com.example.b2bcrm.user.AppUser;
+import com.example.b2bcrm.user.JobLevel;
+import com.example.b2bcrm.user.UserService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -28,6 +33,8 @@ public class QuoteService {
     private final SalesOrderRepository orderRepository;
     private final DealRepository dealRepository;
     private final ProductRepository productRepository;
+    private final UserService userService;
+    private final AmountApprovalPolicy amountApprovalPolicy;
     private final ApplicationEventPublisher events;
     private final boolean testApprovalEnabled;
 
@@ -36,6 +43,8 @@ public class QuoteService {
         SalesOrderRepository orderRepository,
         DealRepository dealRepository,
         ProductRepository productRepository,
+        UserService userService,
+        AmountApprovalPolicy amountApprovalPolicy,
         ApplicationEventPublisher events,
         @Value("${crm.quote.test-approval-enabled:false}") boolean testApprovalEnabled
     ) {
@@ -43,6 +52,8 @@ public class QuoteService {
         this.orderRepository = orderRepository;
         this.dealRepository = dealRepository;
         this.productRepository = productRepository;
+        this.userService = userService;
+        this.amountApprovalPolicy = amountApprovalPolicy;
         this.events = events;
         this.testApprovalEnabled = testApprovalEnabled;
     }
@@ -54,40 +65,55 @@ public class QuoteService {
 
     @Transactional
     public QuoteResponse createQuote(QuoteCreateRequest request) {
+        AppUser actor = userService.authenticate(request.username(), request.password());
         Deal deal = dealRepository.findById(request.dealId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
 
+        requireSalesPermission(deal, actor);
         List<QuoteLine> lines = quantitiesByProduct(request).entrySet().stream()
             .map(entry -> new QuoteLine(getProduct(entry.getKey()), entry.getValue()))
             .toList();
-        return QuoteResponse.from(quoteRepository.save(new Quote(deal, lines)));
+        return QuoteResponse.from(quoteRepository.save(new Quote(deal, lines, amountApprovalPolicy)));
     }
 
-    /** 개발환경용: 담당자를 대신해 승인 키를 발급한다. 다시 발급하면 이전 키는 쓸 수 없다. */
+    /** 개발환경용: 담당 팀을 대신해 승인 키를 발급한다. 다시 발급하면 이전 키는 쓸 수 없다. */
     @Transactional
     public ApprovalKeyResponse issueTestApprovalKey(Long id, ProductFamily family) {
-        if (!testApprovalEnabled) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test approval is disabled in this environment.");
-        }
-
+        requireTestApprovalEnabled();
         QuoteApproval approval = getPendingApproval(getQuoteForUpdate(id), family);
         String key = family.name() + "-" + UUID.randomUUID();
         approval.issueKey(key);
-        return new ApprovalKeyResponse(family, approval.getApprover(), key);
+        return new ApprovalKeyResponse(family, key);
     }
 
     @Transactional
-    public QuoteResponse approveQuote(Long id, ProductFamily family, String key) {
+    public QuoteResponse approveQuote(Long id, QuoteApproveRequest request) {
+        AppUser actor = userService.authenticate(request.username(), request.password());
         Quote quote = getQuoteForUpdate(id);
-        if (!getPendingApproval(quote, family).approveWith(key.trim())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid approval key for " + family + " products.");
+        QuoteApproval approval = getPendingApproval(quote, request.family());
+        if (request.key() == null) {
+            requireTeamMember(actor, request.family());
+        } else {
+            requireTestKey(approval, request.key().trim());
         }
+        approval.approve(actor.getUsername());
         return QuoteResponse.from(quote);
     }
 
     @Transactional
-    public QuoteResponse placeOrder(Long id) {
+    public QuoteResponse approveAmount(Long id, QuoteActorRequest request) {
+        AppUser actor = userService.authenticate(request.username(), request.password());
         Quote quote = getQuoteForUpdate(id);
+        requireAmountApprover(quote, actor);
+        quote.approveAmount(actor.getUsername());
+        return QuoteResponse.from(quote);
+    }
+
+    @Transactional
+    public QuoteResponse placeOrder(Long id, QuoteActorRequest request) {
+        AppUser actor = userService.authenticate(request.username(), request.password());
+        Quote quote = getQuoteForUpdate(id);
+        requireSalesPermission(quote.getDeal(), actor);
         requireOrderable(quote);
         SalesOrder order = orderRepository.save(new SalesOrder(quote));
         events.publishEvent(new OrderPlacedEvent(
@@ -95,12 +121,58 @@ public class QuoteService {
         return QuoteResponse.from(quote);
     }
 
+    /** 영업사원은 자기 Deal만, PM 이상과 관리자는 모든 Deal의 견적을 만들고 주문할 수 있다. */
+    private void requireSalesPermission(Deal deal, AppUser actor) {
+        if (!userService.isAdmin(actor)
+            && !actor.getJobLevel().isAtLeast(JobLevel.PM)
+            && !deal.getOwner().equalsIgnoreCase(actor.getUsername())) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Only the deal owner, a PM or above, or an admin can quote or order for this deal.");
+        }
+    }
+
+    /** 직급과 관계없이 담당 팀 소속이면 승인할 수 있다. 관리자도 팀 소속이 아니면 승인할 수 없다. */
+    private void requireTeamMember(AppUser actor, ProductFamily family) {
+        if (actor.getTeam() != family) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Only the " + family + " team can approve " + family + " products.");
+        }
+    }
+
+    private void requireTestKey(QuoteApproval approval, String key) {
+        requireTestApprovalEnabled();
+        if (!approval.matchesKey(key)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Invalid approval key for " + approval.getFamily() + " products.");
+        }
+    }
+
+    private void requireTestApprovalEnabled() {
+        if (!testApprovalEnabled) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Test approval is disabled in this environment.");
+        }
+    }
+
+    private void requireAmountApprover(Quote quote, AppUser actor) {
+        JobLevel required = quote.getRequiredLevel();
+        if (required == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This quote does not need amount approval.");
+        }
+        if (quote.getAmountApprovedBy() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The quote amount is already approved.");
+        }
+        if (!actor.getJobLevel().isAtLeast(required)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Approving this amount requires " + required + " or above.");
+        }
+    }
+
     private void requireOrderable(Quote quote) {
         if (quote.getStatus() == QuoteStatus.ORDERED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This quote has already been ordered.");
         }
         if (quote.getStatus() == QuoteStatus.APPROVAL_REQUIRED) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Product approval is required before ordering.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Approval is required before ordering.");
         }
     }
 

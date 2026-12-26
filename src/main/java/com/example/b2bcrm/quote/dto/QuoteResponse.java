@@ -6,6 +6,7 @@ import java.util.List;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.quote.Quote;
 import com.example.b2bcrm.quote.QuoteStatus;
+import com.example.b2bcrm.user.JobLevel;
 
 /** 승인 키는 담지 않는다. 키는 발급 응답으로만 나간다. */
 public record QuoteResponse(
@@ -15,13 +16,18 @@ public record QuoteResponse(
     BigDecimal total,
     List<Line> lines,
     List<Approval> approvals,
+    AmountApproval amountApproval,
     String orderNumber,
     LocalDateTime createdAt
 ) {
     public record Line(String sku, String productName, ProductFamily family, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
     }
 
-    public record Approval(ProductFamily family, String approver, boolean approved) {
+    /** 승인 전이면 approvedBy가 없다. */
+    public record Approval(ProductFamily family, String approvedBy) {
+    }
+
+    public record AmountApproval(JobLevel requiredLevel, String approvedBy) {
     }
 
     public static QuoteResponse from(Quote quote) {
@@ -35,8 +41,11 @@ public record QuoteResponse(
                     line.getQuantity(), line.getUnitPrice(), line.getLineTotal()))
                 .toList(),
             quote.getApprovals().stream()
-                .map(approval -> new Approval(approval.getFamily(), approval.getApprover(), approval.isApproved()))
+                .map(approval -> new Approval(approval.getFamily(), approval.getApprovedBy()))
                 .toList(),
+            quote.getRequiredLevel() == null
+                ? null
+                : new AmountApproval(quote.getRequiredLevel(), quote.getAmountApprovedBy()),
             quote.getOrder() == null ? null : quote.getOrder().getOrderNumber(),
             quote.getCreatedAt()
         );

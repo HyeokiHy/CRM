@@ -12,8 +12,13 @@ const quoteTranslations = {
     quoteTitle: (id) => `Quote #${id}`,
     unitPriceAt: (price) => `${price} each`,
     tierFrom: (quantity, price) => `${quantity}+: ${price}`,
-    approverRequired: (family, approver) => `${family} products need approval from ${approver}`,
+    teamApprovalRequired: (family) => `${family} products need approval from the ${family} team`,
     approvedBy: (family, approver) => `${family} products approved by ${approver}`,
+    approveAsTeam: (family) => `Approve as ${family} team`,
+    amountApprovalRequired: (level) => `This amount needs approval from ${level} or above`,
+    amountApprovedBy: (approver) => `Amount approved by ${approver}`,
+    approveAmount: "Approve amount",
+    jobLevels: { PM: "a PM", TEAM_LEAD: "a team lead", C_LEVEL: "a C-level" },
     testApproval: (family) => `${family} product quote approval (test)`,
     approvalKey: (family) => `${family} approval key`,
     submitKey: "Approve with key",
@@ -33,8 +38,13 @@ const quoteTranslations = {
     quoteTitle: (id) => `견적 #${id}`,
     unitPriceAt: (price) => `개당 ${price}`,
     tierFrom: (quantity, price) => `${quantity}개 이상 ${price}`,
-    approverRequired: (family, approver) => `${family} 제품은 ${approver}의 승인이 필요합니다`,
+    teamApprovalRequired: (family) => `${family} 제품은 ${family} 팀의 승인이 필요합니다`,
     approvedBy: (family, approver) => `${family} 제품 승인 완료 (${approver})`,
+    approveAsTeam: (family) => `${family} 팀으로 승인`,
+    amountApprovalRequired: (level) => `이 금액은 ${level} 이상의 승인이 필요합니다`,
+    amountApprovedBy: (approver) => `금액 승인 완료 (${approver})`,
+    approveAmount: "금액 승인",
+    jobLevels: { PM: "PM", TEAM_LEAD: "팀장", C_LEVEL: "C레벨" },
     testApproval: (family) => `${family} 제품 견적 승인(테스트)`,
     approvalKey: (family) => `${family} 승인 키`,
     submitKey: "키로 승인",
@@ -54,8 +64,13 @@ const quoteTranslations = {
     quoteTitle: (id) => `見積 #${id}`,
     unitPriceAt: (price) => `単価 ${price}`,
     tierFrom: (quantity, price) => `${quantity}個以上 ${price}`,
-    approverRequired: (family, approver) => `${family}製品は${approver}の承認が必要です`,
+    teamApprovalRequired: (family) => `${family}製品は${family}チームの承認が必要です`,
     approvedBy: (family, approver) => `${family}製品は承認済みです (${approver})`,
+    approveAsTeam: (family) => `${family}チームとして承認`,
+    amountApprovalRequired: (level) => `この金額は${level}以上の承認が必要です`,
+    amountApprovedBy: (approver) => `金額は承認済みです (${approver})`,
+    approveAmount: "金額を承認",
+    jobLevels: { PM: "PM", TEAM_LEAD: "チーム長", C_LEVEL: "経営層" },
     testApproval: (family) => `${family}製品の見積承認（テスト）`,
     approvalKey: (family) => `${family}の承認キー`,
     submitKey: "キーで承認",
@@ -160,6 +175,7 @@ async function createQuote() {
     body: JSON.stringify({
       dealId: quoteDeal.id,
       lines: readQuoteLines().map(({ product, quantity }) => ({ productId: product.id, quantity })),
+      ...credentials(),
     }),
   });
   quoteLines.replaceChildren();
@@ -192,6 +208,7 @@ function renderQuote(quote) {
     card.append(make("p", "deal-meta",
       `${line.productName}: ${line.quantity} × ${formatCurrency(line.unitPrice)} = ${formatCurrency(line.lineTotal)}`));
   });
+  if (quote.amountApproval) card.append(renderAmountApproval(quote));
   quote.approvals.forEach((approval) => card.append(renderApproval(quote, approval)));
 
   if (quote.status === "ORDERED") {
@@ -201,18 +218,37 @@ function renderQuote(quote) {
     order.type = "button";
     order.disabled = quote.status !== "READY";
     order.addEventListener("click", () => runQuoteAction(order, async () => {
-      await request(`/api/quotes/${quote.id}/order`, { method: "POST" });
-      await loadQuotes();
+      await postQuote(quote, "order");
     }));
     card.append(order);
   }
   return card;
 }
 
+async function postQuote(quote, action, body = {}) {
+  await request(`/api/quotes/${quote.id}/${action}`, {
+    method: "POST",
+    body: JSON.stringify({ ...body, ...credentials() }),
+  });
+  await loadQuotes();
+}
+
+function renderAmountApproval(quote) {
+  const { requiredLevel, approvedBy } = quote.amountApproval;
+  if (approvedBy) return make("p", "quote-approval done", t("amountApprovedBy")(approvedBy));
+
+  const box = make("div", "quote-approval");
+  const approve = make("button", "primary", t("approveAmount"));
+  approve.type = "button";
+  approve.addEventListener("click", () => runQuoteAction(approve, () => postQuote(quote, "amount-approval")));
+  box.append(make("p", "", t("amountApprovalRequired")(t(`jobLevels.${requiredLevel}`))), approve);
+  return box;
+}
+
 function renderApproval(quote, approval) {
   const family = t(`families.${approval.family}`);
-  if (approval.approved) {
-    return make("p", "quote-approval done", t("approvedBy")(family, approval.approver));
+  if (approval.approvedBy) {
+    return make("p", "quote-approval done", t("approvedBy")(family, approval.approvedBy));
   }
 
   const box = make("form", "quote-approval");
@@ -221,6 +257,11 @@ function renderApproval(quote, approval) {
   keyInput.autocomplete = "off";
   keyInput.setAttribute("aria-label", t("approvalKey")(family));
   keyInput.placeholder = t("approvalKey")(family);
+
+  const approve = make("button", "primary", t("approveAsTeam")(family));
+  approve.type = "button";
+  approve.addEventListener("click", () => runQuoteAction(approve, () =>
+    postQuote(quote, "approvals", { family: approval.family })));
 
   const issue = make("button", "ghost", t("testApproval")(family));
   issue.type = "button";
@@ -232,22 +273,16 @@ function renderApproval(quote, approval) {
     keyInput.value = issued.key;
   }));
 
-  const submit = make("button", "primary", t("submitKey"));
+  const submit = make("button", "ghost", t("submitKey"));
   submit.type = "submit";
   box.addEventListener("submit", (event) => {
     event.preventDefault();
-    runQuoteAction(submit, async () => {
-      await request(`/api/quotes/${quote.id}/approvals`, {
-        method: "POST",
-        body: JSON.stringify({ family: approval.family, key: keyInput.value }),
-      });
-      await loadQuotes();
-    });
+    runQuoteAction(submit, () => postQuote(quote, "approvals", { family: approval.family, key: keyInput.value }));
   });
 
   const row = make("div", "quote-row");
   row.append(keyInput, submit);
-  box.append(make("p", "", t("approverRequired")(family, approval.approver)), issue, row);
+  box.append(make("p", "", t("teamApprovalRequired")(family)), approve, issue, row);
   return box;
 }
 

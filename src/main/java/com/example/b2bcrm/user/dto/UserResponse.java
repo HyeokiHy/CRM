@@ -1,17 +1,23 @@
 package com.example.b2bcrm.user.dto;
 
+import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.user.AppUserRole;
+import com.example.b2bcrm.user.JobLevel;
 
 public class UserResponse {
 
     private final Long id;
     private final String username;
     private final AppUserRole role;
+    private final JobLevel jobLevel;
+    private final ProductFamily team;
 
-    public UserResponse(Long id, String username, AppUserRole role) {
+    public UserResponse(Long id, String username, AppUserRole role, JobLevel jobLevel, ProductFamily team) {
         this.id = id;
         this.username = username;
         this.role = role;
+        this.jobLevel = jobLevel;
+        this.team = team;
     }
 
     public Long getId() {
@@ -24,5 +30,13 @@ public class UserResponse {
 
     public AppUserRole getRole() {
         return role;
+    }
+
+    public JobLevel getJobLevel() {
+        return jobLevel;
+    }
+
+    public ProductFamily getTeam() {
+        return team;
     }
 }
