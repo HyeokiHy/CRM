@@ -43,7 +43,7 @@ def test_allowed_file_round_trip(
     body = created.json()
     assert (body["fileName"], body["sizeBytes"], body["uploadedBy"]) == (name, len(content), "J. Kim")
     assert names(apiAs("J. Kim"), dealId) == [name]
-    downloaded = apiAs("Y. Jung").get(f"/api/attachments/{body['id']}/download")
+    downloaded = apiAs("C. Park").get(f"/api/attachments/{body['id']}/download")
     assert downloaded.status == 200
     assert downloaded.body() == content
     assert downloaded.headers["content-type"] == "application/octet-stream"

@@ -4,8 +4,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.deal.DealRepository;
+import com.example.b2bcrm.deal.DealVisibility;
 import com.example.b2bcrm.product.Product;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.product.ProductRepository;
@@ -34,6 +36,7 @@ public class QuoteService {
     private final DealRepository dealRepository;
     private final ProductRepository productRepository;
     private final UserService userService;
+    private final DealVisibility dealVisibility;
     private final AmountApprovalPolicy amountApprovalPolicy;
     private final ApplicationEventPublisher events;
     private final boolean testApprovalEnabled;
@@ -44,6 +47,7 @@ public class QuoteService {
         DealRepository dealRepository,
         ProductRepository productRepository,
         UserService userService,
+        DealVisibility dealVisibility,
         AmountApprovalPolicy amountApprovalPolicy,
         ApplicationEventPublisher events,
         @Value("${crm.quote.test-approval-enabled:false}") boolean testApprovalEnabled
@@ -53,6 +57,7 @@ public class QuoteService {
         this.dealRepository = dealRepository;
         this.productRepository = productRepository;
         this.userService = userService;
+        this.dealVisibility = dealVisibility;
         this.amountApprovalPolicy = amountApprovalPolicy;
         this.events = events;
         this.testApprovalEnabled = testApprovalEnabled;
@@ -60,7 +65,8 @@ public class QuoteService {
 
     @Transactional(readOnly = true)
     public List<QuoteResponse> findQuotes(Long dealId) {
-        return quoteRepository.findByDealIdOrderByIdDesc(dealId).stream().map(QuoteResponse::from).toList();
+        AppUser viewer = userService.currentUser();
+        return quoteRepository.findByDealIdOrderByIdDesc(dealId).stream().map(quote -> toResponse(quote, viewer)).toList();
     }
 
     /** 저장해 둔 알림이 아니라 지금 상태로 계산하므로, 승인되거나 담당이 바뀌면 바로 반영된다. */
@@ -68,9 +74,11 @@ public class QuoteService {
     public List<PendingApprovalResponse> findPendingApprovals() {
         AppUser user = userService.currentUser();
         List<JobLevel> levels = userService.approvalLevelsOf(user);
+        Predicate<Deal> visible = dealVisibility.visibleTo(user);
         return quoteRepository.findWaitingFor(user.getTeam(), levels).stream()
             .map(quote -> PendingApprovalResponse.from(
                 quote,
+                visible.test(quote.getDeal()),
                 quote.isWaitingForTeam(user.getTeam()) ? user.getTeam() : null,
                 quote.isWaitingForLevel(levels) ? quote.getRequiredLevel() : null))
             .toList();
@@ -86,7 +94,7 @@ public class QuoteService {
         List<QuoteLine> lines = quantitiesByProduct(request).entrySet().stream()
             .map(entry -> new QuoteLine(getProduct(entry.getKey()), entry.getValue()))
             .toList();
-        return QuoteResponse.from(quoteRepository.save(new Quote(deal, lines, amountApprovalPolicy)));
+        return toResponse(quoteRepository.save(new Quote(deal, lines, amountApprovalPolicy)), actor);
     }
 
     /** 개발환경용: 담당 팀을 대신해 승인 키를 발급한다. 다시 발급하면 이전 키는 쓸 수 없다. */
@@ -110,7 +118,7 @@ public class QuoteService {
             requireTestKey(approval, request.key().trim());
         }
         approval.approve(actor.getUsername());
-        return QuoteResponse.from(quote);
+        return toResponse(quote, actor);
     }
 
     @Transactional
@@ -119,7 +127,7 @@ public class QuoteService {
         Quote quote = getQuoteForUpdate(id);
         requireAmountApprover(quote, actor);
         quote.approveAmount(actor.getUsername());
-        return QuoteResponse.from(quote);
+        return toResponse(quote, actor);
     }
 
     @Transactional
@@ -131,7 +139,15 @@ public class QuoteService {
         SalesOrder order = orderRepository.save(new SalesOrder(quote));
         events.publishEvent(new OrderPlacedEvent(
             order.getOrderNumber(), quote.getDeal().getCompany(), quote.getDeal().getOwner(), order.getTotal()));
-        return QuoteResponse.from(quote);
+        return toResponse(quote, actor);
+    }
+
+    /** 제품군을 승인하는 팀은 다른 팀의 Deal이라도 무엇을 승인하는지 알아야 하므로 견적 내용을 본다. */
+    private QuoteResponse toResponse(Quote quote, AppUser viewer) {
+        boolean approver = quote.getApprovals().stream().anyMatch(item -> item.getFamily() == viewer.getTeam());
+        return approver || dealVisibility.visibleTo(viewer).test(quote.getDeal())
+            ? QuoteResponse.from(quote)
+            : QuoteResponse.masked(quote);
     }
 
     /** 영업사원은 자기 Deal만, PM 이상과 관리자는 모든 Deal의 견적을 만들고 주문할 수 있다. */

@@ -113,7 +113,8 @@ async function runQuoteAction(button, action) {
 
 function openQuotes(deal) {
   quoteDeal = deal;
-  document.querySelector("#quoteDialogTitle").textContent = t("quotesFor")(deal.company);
+  document.querySelector("#quoteDialogTitle").textContent = t("quotesFor")(companyName(deal));
+  quoteForm.hidden = !deal.company;
   quoteLines.replaceChildren();
   quoteList.replaceChildren();
   updateQuotePreview();
@@ -200,9 +201,10 @@ function renderQuote(quote) {
   head.append(
     make("h3", "", t("quoteTitle")(quote.id)),
     make("span", `quote-status ${quote.status}`, t(`quoteStatuses.${quote.status}`)),
-    make("strong", "", formatCurrency(quote.total)),
+    make("strong", "", quote.masked ? t("hiddenValue") : formatCurrency(quote.total)),
   );
   card.append(head);
+  if (quote.masked) return card;
 
   quote.lines.forEach((line) => {
     card.append(make("p", "deal-meta",

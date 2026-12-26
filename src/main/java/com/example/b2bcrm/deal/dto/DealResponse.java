@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/** masked면 볼 수 없는 Deal이라 고객 정보, 금액, 다음 액션이 비어 있다. */
 public class DealResponse {
 
     private final Long id;
@@ -22,6 +23,7 @@ public class DealResponse {
     private final String expectedItems;
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;
+    private final boolean masked;
 
     public DealResponse(
         Long id,
@@ -39,7 +41,8 @@ public class DealResponse {
         String opportunityLocation,
         String expectedItems,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        boolean masked
     ) {
         this.id = id;
         this.company = company;
@@ -57,6 +60,7 @@ public class DealResponse {
         this.expectedItems = expectedItems;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.masked = masked;
     }
 
     public Long getId() {
@@ -121,5 +125,9 @@ public class DealResponse {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public boolean isMasked() {
+        return masked;
     }
 }

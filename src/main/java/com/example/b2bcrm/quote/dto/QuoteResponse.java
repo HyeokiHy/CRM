@@ -8,7 +8,10 @@ import com.example.b2bcrm.quote.Quote;
 import com.example.b2bcrm.quote.QuoteStatus;
 import com.example.b2bcrm.user.JobLevel;
 
-/** 승인 키는 담지 않는다. 키는 발급 응답으로만 나간다. */
+/**
+ * 승인 키는 담지 않는다. 키는 발급 응답으로만 나간다.
+ * masked면 볼 수 없는 견적이라 번호와 상태만 있고 금액, 제품, 승인 내용은 비어 있다.
+ */
 public record QuoteResponse(
     Long id,
     Long dealId,
@@ -18,7 +21,8 @@ public record QuoteResponse(
     List<Approval> approvals,
     AmountApproval amountApproval,
     String orderNumber,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    boolean masked
 ) {
     public record Line(String sku, String productName, ProductFamily family, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
     }
@@ -28,6 +32,11 @@ public record QuoteResponse(
     }
 
     public record AmountApproval(JobLevel requiredLevel, String approvedBy) {
+    }
+
+    public static QuoteResponse masked(Quote quote) {
+        return new QuoteResponse(quote.getId(), quote.getDeal().getId(), quote.getStatus(),
+            null, List.of(), List.of(), null, null, quote.getCreatedAt(), true);
     }
 
     public static QuoteResponse from(Quote quote) {
@@ -47,7 +56,8 @@ public record QuoteResponse(
                 ? null
                 : new AmountApproval(quote.getRequiredLevel(), quote.getAmountApprovedBy()),
             quote.getOrder() == null ? null : quote.getOrder().getOrderNumber(),
-            quote.getCreatedAt()
+            quote.getCreatedAt(),
+            false
         );
     }
 }

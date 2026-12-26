@@ -40,6 +40,12 @@ public class AppUser {
     @Column(length = 32)
     private ProductFamily team;
 
+    /** 비밀번호를 바꿀 때마다 커진다. 이 항목이 생기기 전에 만든 사용자는 값이 없다. */
+    private Integer passwordVersion;
+
+    /** 임시 비밀번호를 쓰고 있어 직접 바꿔야 하는지. */
+    private Boolean passwordChangeRequired;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -66,6 +72,20 @@ public class AppUser {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public void changePassword(String password, boolean changeRequired) {
+        this.password = password;
+        passwordVersion = getPasswordVersion() + 1;
+        passwordChangeRequired = changeRequired;
+    }
+
+    public int getPasswordVersion() {
+        return passwordVersion == null ? 0 : passwordVersion;
+    }
+
+    public boolean isPasswordChangeRequired() {
+        return Boolean.TRUE.equals(passwordChangeRequired);
     }
 
     public AppUserRole getRole() {

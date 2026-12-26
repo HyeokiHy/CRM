@@ -95,7 +95,7 @@ def test_parallel_guesses_cannot_exceed_limit(baseUrl: str, account: dict[str, s
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("GET", "/api/session"), ("GET", "/api/deals"), ("GET", "/api/deals/1"), ("POST", "/api/deals"),
+        ("GET", "/api/session"), ("PUT", "/api/session/password"), ("POST", "/api/users/1/password-reset"), ("GET", "/api/deals"), ("GET", "/api/deals/1"), ("POST", "/api/deals"),
         ("PUT", "/api/deals/1"), ("PATCH", "/api/deals/1/move"), ("DELETE", "/api/deals/1"),
         ("GET", "/api/deals/1/attachments"), ("POST", "/api/deals/1/attachments"),
         ("GET", "/api/attachments/1/download"), ("DELETE", "/api/attachments/1"),

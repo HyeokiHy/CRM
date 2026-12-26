@@ -89,6 +89,17 @@ button {
   overflow-wrap: anywhere;
 }
 
+#accountMessage {
+  flex: 1;
+  color: var(--muted);
+}
+
+#maskedNote {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
 .user-panel {
   background: rgba(255, 255, 255, 0.86);
   border: 1px solid var(--line);
@@ -336,7 +347,12 @@ textarea:focus {
   font-size: 0.82rem;
 }
 
-.move-button:disabled {
+.deal-main:disabled {
+  cursor: default;
+}
+
+.move-button:disabled,
+.file-button:disabled {
   cursor: not-allowed;
   opacity: 0.38;
 }
@@ -529,7 +545,7 @@ textarea {
 
 .user-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px 10px;
 }
@@ -608,9 +624,11 @@ textarea {
 }
 
 /* 다른 display 규칙보다 뒤에 두어 항상 숨긴다. */
-[data-session="unknown"] :is(.login-only, .work-only, .admin-only),
-[data-session="none"] :is(.work-only, .admin-only),
-[data-session="user"] :is(.login-only, .admin-only),
-[data-session="admin"] .login-only {
+[hidden],
+[data-session="unknown"] :is(.login-only, .password-only, .work-only, .admin-only),
+[data-session="none"] :is(.password-only, .work-only, .admin-only),
+[data-session="password"] :is(.login-only, .work-only, .admin-only),
+[data-session="user"] :is(.login-only, .password-only, .admin-only),
+[data-session="admin"] :is(.login-only, .password-only) {
   display: none;
 }

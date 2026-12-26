@@ -22,7 +22,10 @@ def test_created_user_can_log_in_without_admin_rights(
 
     assert created.status == 201
     body = created.json()
-    assert body == {"id": body["id"], "username": username, "role": "USER", "jobLevel": "SALES", "team": None}
+    assert body == {
+        "id": body["id"], "username": username, "role": "USER", "jobLevel": "SALES", "team": None,
+        "passwordChangeRequired": True,
+    }
     assert created.headers["location"] == f"/api/users/{body['id']}"
     loggedIn = logIn(anonymousApi, username, "secret-1")
     assert (loggedIn.status, loggedIn.json()) == (200, body)
@@ -49,9 +52,10 @@ def test_duplicate_username_is_rejected_and_keeps_original_password(
         ("빈 사용자명", "  ", "secret-1", "username"),
         ("61자 사용자명", "u" * 61, "secret-1", "username"),
         ("빈 비밀번호", "QA blank password", " ", "password"),
+        ("7자 비밀번호", "QA short password", "short-1", "password"),
         ("121자 비밀번호", "QA long password", "p" * 121, "password"),
     ],
-    ids=["blank-username", "long-username", "blank-password", "long-password"],
+    ids=["blank-username", "long-username", "blank-password", "short-password", "long-password"],
 )
 def test_user_creation_rejects_invalid_input(
     apiRequestContext: APIRequestContext, case: str, username: str, password: str, field: str,
@@ -77,7 +81,7 @@ def test_admin_assigns_level_and_team(apiRequestContext: APIRequestContext) -> N
         assert all("password" not in item for item in listed)
         return next(item for item in listed if item["id"] == userId)
 
-    assigned = {"id": userId, "username": username, "role": "USER"}
+    assigned = {"id": userId, "username": username, "role": "USER", "passwordChangeRequired": True}
     assert assign("TEAM_LEAD", "ENERGY") == assigned | {"jobLevel": "TEAM_LEAD", "team": "ENERGY"}
     assert assign("SALES", None) == assigned | {"jobLevel": "SALES", "team": None}
 

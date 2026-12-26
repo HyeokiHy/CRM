@@ -60,7 +60,7 @@ function renderPendingApproval(item) {
     item.requiredLevel && t("approvalAmount"),
   ].filter(Boolean).join(", ");
   const button = make("button", "quote-card pending-approval",
-    `${t("approvalNeeded")(item.company, item.quoteId, formatCurrency(item.total))} (${kinds})`);
+    `${t("approvalNeeded")(companyName(item), item.quoteId, formatCurrency(item.total))} (${kinds})`);
   button.type = "button";
   button.addEventListener("click", () => {
     notificationDialog.close();
