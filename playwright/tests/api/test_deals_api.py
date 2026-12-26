@@ -59,7 +59,7 @@ def test_deal_cannot_be_created_after_access(
 
 
 def startAtAccess(api: APIRequestContext, **overrides: object) -> APIResponse:
-    return api.post("/api/deals", data=newDeal(stage="ACCESS", **overrides).apiPayload())
+    return api.post("/api/deals", data=newDeal(stage="ACCESS").apiPayload() | overrides)
 
 
 @pytest.mark.parametrize(
