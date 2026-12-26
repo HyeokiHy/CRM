@@ -182,7 +182,7 @@ Deal 카드의 `Quotes`에서 제품과 수량으로 견적을 만들고 주문�
 
 | 영역 | 기술 |
 | --- | --- |
-| Application | Java 17, Spring Boot 3.3.13, Spring Web, Spring Data JPA, HTML/CSS/JavaScript |
+| Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, HTML/CSS/JavaScript |
 | Database | H2 (기본 로컬/CI), PostgreSQL (`postgres` profile 및 Docker Compose) |
 | Test Automation | Python 3.13, pytest, Playwright, Allure Report |
 | Infrastructure | Docker, Docker Compose, GitHub Actions, GitHub Pages |
