@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -38,6 +39,12 @@ public class GlobalExceptionHandler {
         body.put("message", "Invalid request.");
         body.put("fieldErrors", fieldErrors);
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleTooLargeUpload(MaxUploadSizeExceededException ex) {
+        return handleResponseStatusException(
+            new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Files can be up to 10 MB."));
     }
 
     private String getReasonPhrase(HttpStatusCode statusCode) {

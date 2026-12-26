@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import com.example.b2bcrm.attachment.AttachmentRepository;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealDeleteRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
@@ -15,6 +16,7 @@ import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -24,17 +26,20 @@ public class DealService {
     private final UserService userService;
     private final DealMapper dealMapper;
     private final QuoteRepository quoteRepository;
+    private final AttachmentRepository attachmentRepository;
 
     public DealService(
         DealRepository dealRepository,
         UserService userService,
         DealMapper dealMapper,
-        QuoteRepository quoteRepository
+        QuoteRepository quoteRepository,
+        AttachmentRepository attachmentRepository
     ) {
         this.dealRepository = dealRepository;
         this.userService = userService;
         this.dealMapper = dealMapper;
         this.quoteRepository = quoteRepository;
+        this.attachmentRepository = attachmentRepository;
     }
 
     public List<DealResponse> findDeals(String search, String stage, String priority) {
@@ -188,13 +193,22 @@ public class DealService {
         return userService.isAdmin(actor) || deal.getOwner().equalsIgnoreCase(actor.getUsername());
     }
 
+    @Transactional
     public void deleteDeal(Long id, DealDeleteRequest request) {
         Deal deal = getDeal(id);
         requireEditPermission(deal, userService.authenticate(request.getUsername(), request.getPassword()));
         if (quoteRepository.existsByDealId(id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal with quotes cannot be deleted.");
         }
+        attachmentRepository.deleteByDealId(id);
         dealRepository.delete(deal);
+    }
+
+    /** 이 사용자가 수정할 수 있는 Deal만 돌려준다. */
+    public Deal getEditableDeal(Long id, AppUser actor) {
+        Deal deal = getDeal(id);
+        requireEditPermission(deal, actor);
+        return deal;
     }
 
     private Deal getDeal(Long id) {

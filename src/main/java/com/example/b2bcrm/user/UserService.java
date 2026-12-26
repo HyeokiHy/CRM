@@ -18,10 +18,19 @@ public class UserService {
 
     private final AppUserRepository userRepository;
     private final UserMapper userMapper;
+    private final PasswordHasher passwordHasher;
+    private final LoginAttempts loginAttempts;
 
-    public UserService(AppUserRepository userRepository, UserMapper userMapper) {
+    public UserService(
+        AppUserRepository userRepository,
+        UserMapper userMapper,
+        PasswordHasher passwordHasher,
+        LoginAttempts loginAttempts
+    ) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
+        this.passwordHasher = passwordHasher;
+        this.loginAttempts = loginAttempts;
     }
 
     public UserResponse createUser(UserCreateRequest request) {
@@ -31,6 +40,7 @@ public class UserService {
         }
 
         AppUser user = userMapper.toEntity(request);
+        user.setPassword(passwordHasher.hash(request.getPassword()));
         return userMapper.toResponse(userRepository.save(user));
     }
 
@@ -71,18 +81,27 @@ public class UserService {
     }
 
     public AppUser authenticate(String username, String password) {
-        AppUser user = userRepository.findByUsernameIgnoreCase(username.trim())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password."));
-
-        if (!user.getPassword().equals(password)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password.");
+        Optional<AppUser> user = findByUsername(username);
+        if (user.isEmpty()) {
+            passwordHasher.matchUnknownUser(password);
         }
-
-        return user;
+        return user
+            .filter(found -> loginAttempts.verify(
+                found.getId(), () -> passwordHasher.matches(password, found.getPassword())))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password."));
     }
 
     public boolean isAdmin(AppUser user) {
         return user.getRole() == AppUserRole.ADMIN;
+    }
+
+    /** 이전 버전이 평문으로 저장한 비밀번호를 해시로 바꾼다. */
+    public void hashPlainPasswords() {
+        List<AppUser> plainUsers = userRepository.findAll().stream()
+            .filter(user -> !passwordHasher.isHash(user.getPassword()))
+            .toList();
+        plainUsers.forEach(user -> user.setPassword(passwordHasher.hash(user.getPassword())));
+        userRepository.saveAll(plainUsers);
     }
 
     public void ensureDefaultUsers() {
@@ -99,7 +118,7 @@ public class UserService {
         AppUser user = userRepository.findByUsernameIgnoreCase(username).orElseGet(() -> {
             AppUser created = new AppUser();
             created.setUsername(username);
-            created.setPassword(password);
+            created.setPassword(passwordHasher.hash(password));
             created.setRole(role);
             return created;
         });

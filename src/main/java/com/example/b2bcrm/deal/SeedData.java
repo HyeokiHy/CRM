@@ -3,11 +3,12 @@ package com.example.b2bcrm.deal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import com.example.b2bcrm.user.UserService;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
+/** 웹 서버가 열리기 전에 끝난다. 준비되지 않은 상태로 요청을 받지 않기 위해서다. */
 @Component
-public class SeedData implements CommandLineRunner {
+public class SeedData implements SmartInitializingSingleton {
 
     private final DealRepository dealRepository;
     private final UserService userService;
@@ -18,7 +19,8 @@ public class SeedData implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) {
+    public void afterSingletonsInstantiated() {
+        userService.hashPlainPasswords();
         userService.ensureDefaultUsers();
 
         if (dealRepository.count() > 0) {

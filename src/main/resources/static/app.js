@@ -299,12 +299,10 @@ function t(key) {
   return key.split(".").reduce((value, part) => value?.[part], translations[currentLanguage]) || key;
 }
 
-async function request(path, options = {}) {
+// 파일을 보낼 때(FormData)는 브라우저가 Content-Type을 정한다.
+async function send(path, options = {}) {
   const response = await fetch(path, {
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers: options.body instanceof FormData ? {} : { "Content-Type": "application/json" },
     ...options,
   });
 
@@ -313,11 +311,12 @@ async function request(path, options = {}) {
     throw new Error(readErrorMessage(message) || `Request failed with ${response.status}`);
   }
 
-  if (response.status === 204) {
-    return null;
-  }
+  return response;
+}
 
-  return response.json();
+async function request(path, options) {
+  const response = await send(path, options);
+  return response.status === 204 ? null : response.json();
 }
 
 function readErrorMessage(message) {
@@ -430,6 +429,10 @@ function renderDealCard(deal) {
   const quoteButton = card.querySelector(".quote-button");
   quoteButton.textContent = t("quotes");
   quoteButton.addEventListener("click", () => openQuotes(deal));
+
+  const fileButton = card.querySelector(".file-button");
+  fileButton.textContent = t("files");
+  fileButton.addEventListener("click", () => openFiles(deal));
 
   cardElement.dataset.id = deal.id;
   return card;
