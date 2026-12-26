@@ -186,6 +186,7 @@ async function createQuote() {
 async function loadQuotes() {
   const deal = quoteDeal;
   const quotes = await request(`/api/quotes?dealId=${deal.id}`);
+  refreshPendingApprovals();
   if (deal !== quoteDeal) return;
   quoteList.replaceChildren(
     ...(quotes.length ? quotes.map(renderQuote) : [make("div", "empty", t("noQuotes"))]),

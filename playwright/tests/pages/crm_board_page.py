@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 
 from playwright.sync_api import Dialog, Locator, Page, expect
@@ -14,6 +15,10 @@ class CrmBoardPage:
 
     def newDealButton(self) -> Locator:
         return self.page.get_by_role("button", name="New Deal", exact=True)
+
+    def notificationsButton(self) -> Locator:
+        # 승인할 견적이 있으면 이름 뒤에 개수가 붙는다.
+        return self.page.get_by_role("button", name=re.compile(r"^Notifications( \d+)?$"))
 
     def stageColumn(self, stageName: str) -> Locator:
         return self.page.locator(".stage-column").filter(

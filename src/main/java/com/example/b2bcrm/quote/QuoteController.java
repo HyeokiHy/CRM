@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import com.example.b2bcrm.quote.dto.ApprovalKeyRequest;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
+import com.example.b2bcrm.quote.dto.PendingApprovalResponse;
 import com.example.b2bcrm.quote.dto.QuoteActorRequest;
 import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
@@ -31,6 +32,11 @@ public class QuoteController {
     @GetMapping
     public List<QuoteResponse> listQuotes(@RequestParam Long dealId) {
         return quoteService.findQuotes(dealId);
+    }
+
+    @GetMapping("/pending-approvals")
+    public List<PendingApprovalResponse> listPendingApprovals(@RequestParam String approver) {
+        return quoteService.findPendingApprovals(approver);
     }
 
     @PostMapping

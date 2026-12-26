@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
 
-from data.deal_api import moveDeal
+from data.deal_api import ADMIN, moveDeal, user
 from data.deal_test_data import newDeal
 
 
@@ -69,3 +69,38 @@ def test_user_creation_rejects_invalid_input(
 
     assert rejected.status == 400
     assert list(rejected.json()["fieldErrors"]) == [field]
+
+
+def test_admin_assigns_level_and_team(apiRequestContext: APIRequestContext) -> None:
+    """관리자는 직급과 팀을 지정하고 뺄 수 있다"""
+    username = f"QA {uuid4().hex[:8]}"
+    userId = createUser(apiRequestContext, username, "secret-1").json()["id"]
+
+    def assign(level: str, team: str | None) -> dict:
+        response = apiRequestContext.patch(
+            f"/api/users/{userId}/assignment", data={"jobLevel": level, "team": team, **ADMIN},
+        )
+        assert response.status == 200
+        listed = apiRequestContext.post("/api/users/list", data=ADMIN).json()
+        assert all("password" not in item for item in listed)
+        return next(item for item in listed if item["id"] == userId)
+
+    assigned = {"id": userId, "username": username, "role": "USER"}
+    assert assign("TEAM_LEAD", "ENERGY") == assigned | {"jobLevel": "TEAM_LEAD", "team": "ENERGY"}
+    assert assign("SALES", None) == assigned | {"jobLevel": "SALES", "team": None}
+
+
+def test_only_admin_can_manage_users(apiRequestContext: APIRequestContext) -> None:
+    """관리자가 아니면 C레벨이라도 사용자 목록을 보거나 직급을 바꿀 수 없다"""
+    target = next(
+        item for item in apiRequestContext.post("/api/users/list", data=ADMIN).json()
+        if item["username"] == "C. Park"
+    )
+    path = f"/api/users/{target['id']}/assignment"
+    change = {"jobLevel": "SALES", "team": "ENERGY"}
+
+    for actor, status in ((user("C. Park"), 403), ({"username": "Admin", "password": "wrong"}, 401), ({}, 400)):
+        assert apiRequestContext.post("/api/users/list", data=actor).status == status
+        assert apiRequestContext.patch(path, data={**change, **actor}).status == status
+    assert apiRequestContext.patch("/api/users/999999/assignment", data={**change, **ADMIN}).status == 404
+    assert target in apiRequestContext.post("/api/users/list", data=ADMIN).json()

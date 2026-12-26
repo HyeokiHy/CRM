@@ -27,7 +27,8 @@ playwright/tests/
 ├── test_deal_stage_transition.py
 ├── test_order_notification.py
 ├── test_quote_order.py
-└── test_user_creation.py
+├── test_user_creation.py
+└── test_user_management.py
 ```
 
 `pages/`는 반복되는 UI 상호작용과 locator를 관리합니다. `data/`는 재사용할 테스트 payload를 관리합니다. 각 테스트 파일은 business behavior와 assertion을 담당합니다.
@@ -44,6 +45,8 @@ playwright/tests/
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
 - **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 비밀번호나 방향이 잘못되면 거부합니다.
 - **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
+- **User management**: 관리자만 직급과 팀을 바꿀 수 있고, 바뀐 팀에 승인 요청이 바로 나타나는지 검증합니다.
+- **Pending approvals**: 승인 요청이 담당 팀과 직급에게만 보이고 승인하면 사라지는지 검증합니다.
 - **Quote API**: 수량 구간별 단가, 작성·주문 권한, 제품군 팀 승인과 금액별 직급 승인, 테스트 승인 키의 유효 범위, 중복 주문과 견적이 있는 Deal의 삭제 거부를 검증합니다.
 - **Order notification**: 주문이 확정될 때만 Deal 담당자에게 알림이 하나 생기는지 검증합니다.
 - **Quote → Order**: 견적 화면에서 승인이 필요 없는 견적, 테스트 키로 승인하는 견적, 팀원과 팀장이 나누어 승인하는 견적을 주문까지 진행합니다.

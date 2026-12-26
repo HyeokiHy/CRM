@@ -76,9 +76,9 @@ def test_large_energy_quote_is_approved_by_team_and_level(
     crmBoardPage: CrmBoardPage,
     quoteDialog: QuoteDialog,
 ) -> None:
-    """영업사원의 고액 에너지 견적을 팀원과 팀장이 화면에서 승인하면 주문할 수 있다"""
+    """고액 에너지 견적을 팀원과, 알림에서 들어온 팀장이 승인하면 주문할 수 있다"""
     deal = openQuotes(apiRequestContext, crmBoardPage, quoteDialog, username="J. Kim")
-    quoteDialog.fillLine(0, "Solar Inverter 10kW (Energy)", 10)
+    quoteDialog.fillLine(0, "Solar Inverter 10kW (Energy)", 12)
     quoteDialog.button("Create quote").click()
     expect(quoteDialog.quote()).to_contain_text("Energy products need approval from the Energy team")
     expect(quoteDialog.quote()).to_contain_text("This amount needs approval from a team lead or above")
@@ -96,7 +96,8 @@ def test_large_energy_quote_is_approved_by_team_and_level(
 
     quoteDialog.close()
     crmBoardPage.setCurrentUser("S. Lee", "password")
-    crmBoardPage.openQuotes("Registration", deal.company)
+    crmBoardPage.notificationsButton().click()
+    quoteDialog.dialog.get_by_role("button", name=deal.company).click()
     quoteDialog.button("Approve amount").click()
     expect(quoteDialog.quote()).to_contain_text("Amount approved by S. Lee")
 

@@ -79,9 +79,9 @@ def test_order_requires_every_approval(
     apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
 ) -> None:
     """제품군별 팀 승인과 금액 승인을 모두 받아야 주문할 수 있다"""
-    quote = requestQuote(("PKG-100", 1), ("AUT-200", 1), ("ENE-300", 1)).json()
+    quote = requestQuote(("PKG-100", 1), ("AUT-200", 1), ("ENE-300", 6)).json()
     quoteId = quote["id"]
-    assert quote["total"] == 13_220
+    assert quote["total"] == 57_720
     assert quote["approvals"] == [
         {"family": "AUTOMATION", "approvedBy": None}, {"family": "ENERGY", "approvedBy": None},
     ]
@@ -135,10 +135,10 @@ def test_family_can_only_be_approved_by_its_team(
 @pytest.mark.parametrize(
     ("product", "quantity", "total", "level"),
     [
-        ("SAF-100", 28, 8_960, None),
-        ("PKG-100", 105, 11_550, "PM"),
-        ("SAF-100", 178, 49_840, "PM"),
-        ("SAF-100", 179, 50_120, "TEAM_LEAD"),
+        ("SAF-100", 178, 49_840, None),
+        ("SAF-100", 179, 50_120, "PM"),
+        ("SAF-100", 357, 99_960, "PM"),
+        ("SAF-100", 358, 100_240, "TEAM_LEAD"),
         ("SAF-100", 714, 199_920, "TEAM_LEAD"),
         ("SAF-100", 715, 200_200, "C_LEVEL"),
     ],
@@ -154,16 +154,23 @@ def test_required_level_rises_with_amount(
     assert quote["status"] == ("APPROVAL_REQUIRED" if level else "READY")
 
 
-def test_amount_limits_include_the_exact_amount(requestQuote: Callable[..., APIResponse]) -> None:
-    """기준 금액과 정확히 같으면 승인이 필요하다"""
-    exact = requestQuote(("SAF-100", 20), ("PKG-100", 30)).json()
-    assert exact["total"] == 10_000
-    assert exact["amountApproval"]["requiredLevel"] == "PM"
+@pytest.mark.parametrize(
+    ("sensors", "films", "total", "level"),
+    [(133, 116, 50_000, "PM"), (299, 148, 100_000, "TEAM_LEAD"), (664, 128, 200_000, "C_LEVEL")],
+)
+def test_amount_limits_include_the_exact_amount(
+    requestQuote: Callable[..., APIResponse], sensors: int, films: int, total: int, level: str,
+) -> None:
+    """정확히 ${total}이면 {level} 승인이 필요하다"""
+    quote = requestQuote(("SAF-100", sensors), ("PKG-100", films)).json()
+
+    assert quote["total"] == total
+    assert quote["amountApproval"]["requiredLevel"] == level
 
 
 @pytest.mark.parametrize(
     ("quantity", "lower", "approver"),
-    [(105, "J. Kim", "D. Yoon"), (600, "D. Yoon", "S. Lee"), (2200, "S. Lee", "C. Park"), (105, "J. Kim", "C. Park")],
+    [(600, "J. Kim", "D. Yoon"), (1100, "D. Yoon", "S. Lee"), (2200, "S. Lee", "C. Park"), (600, "J. Kim", "C. Park")],
     ids=["pm", "team-lead", "c-level", "higher-level"],
 )
 def test_amount_approval_requires_level(
@@ -291,3 +298,73 @@ def test_deal_with_quote_cannot_be_deleted(
 
     assert apiRequestContext.delete(f"/api/deals/{dealId}", data=ADMIN).status == 409
     assert apiRequestContext.get(f"/api/deals/{dealId}").status == 200
+
+
+def pendingFor(api: APIRequestContext, approver: str, quoteId: int) -> dict | None:
+    response = api.get("/api/quotes/pending-approvals", params={"approver": approver})
+    assert response.status == 200
+    return next((item for item in response.json() if item["quoteId"] == quoteId), None)
+
+
+def test_pending_approvals_reach_only_responsible_users(
+    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+) -> None:
+    """승인 요청은 담당 팀과 필요한 직급에게만 보이고 승인하면 사라진다"""
+    quoteId = requestQuote(("ENE-300", 6)).json()["id"]
+
+    def kinds(approver: str) -> tuple | None:
+        item = pendingFor(apiRequestContext, approver, quoteId)
+        return item and (item["family"], item["requiredLevel"])
+
+    assert {name: kinds(name) for name in ("Y. Jung", "M. Han", "D. Yoon", "S. Lee", "C. Park", "J. Kim", "Admin")} == {
+        "Y. Jung": ("ENERGY", None), "M. Han": ("ENERGY", None), "D. Yoon": (None, "PM"),
+        "S. Lee": None, "C. Park": None, "J. Kim": None, "Admin": None,
+    }
+
+    assert approveFamily(apiRequestContext, quoteId, "ENERGY", user("Y. Jung")).status == 200
+    assert (kinds("Y. Jung"), kinds("M. Han"), kinds("D. Yoon")) == (None, None, (None, "PM"))
+    assert approveAmount(apiRequestContext, quoteId, user("D. Yoon")).status == 200
+    assert kinds("D. Yoon") is None
+
+
+def test_pending_approvals_combine_team_and_level(
+    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+) -> None:
+    """팀과 금액 승인을 모두 맡은 팀장에게는 한 견적이 한 번만 보인다"""
+    quoteId = requestQuote(("ENE-300", 12)).json()["id"]
+
+    response = apiRequestContext.get("/api/quotes/pending-approvals", params={"approver": "m. han"})
+    items = [item for item in response.json() if item["quoteId"] == quoteId]
+    assert [(item["family"], item["requiredLevel"]) for item in items] == [("ENERGY", "TEAM_LEAD")]
+
+
+def test_pending_approvals_are_empty_for_unknown_user(apiRequestContext: APIRequestContext) -> None:
+    """없는 사용자의 승인 요청은 비어 있다"""
+    response = apiRequestContext.get("/api/quotes/pending-approvals", params={"approver": "Nobody"})
+
+    assert (response.status, response.json()) == (200, [])
+
+
+def test_higher_level_covers_level_without_members(
+    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+) -> None:
+    """해당 직급에 아무도 없으면 바로 위 직급에게 승인 요청이 보인다"""
+    quoteId = requestQuote(("PKG-100", 600)).json()["id"]
+    users = apiRequestContext.post("/api/users/list", data=ADMIN).json()
+    managers = [item for item in users if item["jobLevel"] == "PM"]
+
+    def assign(item: dict, level: str) -> None:
+        assert apiRequestContext.patch(
+            f"/api/users/{item['id']}/assignment",
+            data={"jobLevel": level, "team": item["team"], **ADMIN},
+        ).status == 200
+
+    try:
+        for item in managers:
+            assign(item, "SALES")
+        assert pendingFor(apiRequestContext, "D. Yoon", quoteId) is None
+        assert pendingFor(apiRequestContext, "S. Lee", quoteId)["requiredLevel"] == "PM"
+        assert pendingFor(apiRequestContext, "C. Park", quoteId) is None
+    finally:
+        for item in managers:
+            assign(item, "PM")
