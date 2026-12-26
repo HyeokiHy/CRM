@@ -56,6 +56,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | 견적 작성·주문 권한, 제품군 팀 승인, 금액별 직급 승인 | REST API / UI E2E | 권한 없는 견적과 주문 |
 | 테스트 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
 | 첨부 파일 형식·크기·권한 | REST API / UI E2E | 위험한 파일 저장, 권한 없는 변경 |
+| 로그인 없는 요청, CSRF, 세션 교체와 종료 | REST API / UI E2E | 인증 우회, 세션 탈취 |
 | SQL 입력, 반복 로그인 실패, 동시 시도 | REST API | 데이터 유출, 비밀번호 추측 |
 | 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
@@ -147,7 +148,7 @@ CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 
 | `Y. Jung` | 영업사원 (SALES) | ENERGY |
 | `C. Park` | C레벨 (C_LEVEL) | - |
 
-화면에서 만든 사용자는 팀이 없는 영업사원입니다. 관리자는 상단의 `Users`에서 직급과 팀을 바꿀 수 있습니다.
+사용자는 관리자만 상단의 `Users`에서 만들 수 있습니다. 새 사용자는 팀이 없는 영업사원이며, 같은 화면에서 직급과 팀을 바꿉니다.
 
 위 credential은 로컬 테스트를 위한 seed data입니다.
 
@@ -191,6 +192,9 @@ Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있�
 ### 보안
 
 - **비밀번호:** 솔트를 넣은 PBKDF2 해시로 저장합니다. 이전 버전의 평문 비밀번호는 시작할 때 해시로 바뀝니다.
+- **로그인:** 화면 파일과 로그인 API를 뺀 모든 요청에 로그인이 필요합니다. 세션은 서버 메모리에 있고 2시간 동안 요청이 없으면 끝납니다(`SESSION_TIMEOUT`). 직급이나 팀을 바꾸면 이미 로그인한 사용자에게도 바로 적용됩니다.
+- **세션 쿠키:** 스크립트가 읽을 수 없고(`HttpOnly`) 다른 사이트의 요청에는 붙지 않습니다(`SameSite=Strict`). HTTPS로 서비스할 때는 `SESSION_COOKIE_SECURE=true`로 실행합니다.
+- **CSRF:** 데이터를 바꾸는 요청은 `XSRF-TOKEN` 쿠키의 값을 `X-XSRF-TOKEN` 헤더로도 보내야 합니다.
 - **로그인 제한:** 비밀번호를 5번 연속 틀리면 그 계정을 15분 동안 잠급니다(`LOGIN_MAX_FAILURES`, `LOGIN_LOCK_DURATION`).
 - **SQL 인젝션:** 모든 조회가 입력값을 파라미터로 전달합니다. 테스트가 주요 입력에 SQL을 넣어 확인합니다.
 - **라이브러리:** `Dependency audit`이 PR, master 병합, 매주 월요일에 Maven, Python, npm 패키지의 알려진 취약점을 검사합니다.
@@ -199,7 +203,7 @@ Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있�
 
 | 영역 | 기술 |
 | --- | --- |
-| Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, HTML/CSS/JavaScript |
+| Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, Spring Security, HTML/CSS/JavaScript |
 | Database | H2 (기본 로컬/CI), PostgreSQL (`postgres` profile 및 Docker Compose) |
 | Test Automation | Python 3.13, pytest, Playwright, Allure Report |
 | Infrastructure | Docker, Docker Compose, GitHub Actions, GitHub Pages |
@@ -231,8 +235,9 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 
 ## Limitations
 
-- 인증은 Business Rule 시연을 위한 단순 username/password 비교이며 Spring Security를 사용하지 않습니다.
-- 데모 사용자의 비밀번호는 이 문서에 공개되어 있고, 사용자 생성과 목록 조회 API는 로그인을 요구하지 않습니다. 실제 서비스라면 secret 관리, session/token, 조회 authorization, HTTPS가 필요합니다.
+- 데모 사용자의 비밀번호는 이 문서에 공개되어 있고, 비밀번호를 바꾸거나 다시 정하는 기능은 없습니다. 실제 서비스라면 데모 사용자 제거, secret 관리, HTTPS가 필요합니다.
+- 로그인한 사용자는 담당과 관계없이 모든 Deal, 견적, 첨부 파일을 볼 수 있습니다.
+- 세션도 앱 메모리에 있어, 앱을 다시 시작하면 모두 다시 로그인해야 합니다.
 - 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
 - 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.

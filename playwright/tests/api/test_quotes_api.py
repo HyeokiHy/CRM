@@ -3,7 +3,6 @@ from collections.abc import Callable
 import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
 
-from data.deal_api import ADMIN, user
 from data.deal_test_data import newDeal
 from data.quote_api import approveAmount, approveFamily, placeOrder
 
@@ -23,7 +22,6 @@ def requestQuote(apiRequestContext: APIRequestContext, dealId: int) -> Callable[
         return apiRequestContext.post("/api/quotes", data={
             "dealId": dealId,
             "lines": [{"productId": products[sku], "quantity": quantity} for sku, quantity in lines],
-            **ADMIN,
         })
 
     return create
@@ -76,7 +74,9 @@ def test_quote_rejects_quantity_out_of_range(
 
 
 def test_order_requires_every_approval(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """제품군별 팀 승인과 금액 승인을 모두 받아야 주문할 수 있다"""
     quote = requestQuote(("PKG-100", 1), ("AUT-200", 1), ("ENE-300", 6)).json()
@@ -88,9 +88,9 @@ def test_order_requires_every_approval(
     assert quote["amountApproval"] == {"requiredLevel": "PM", "approvedBy": None}
 
     for approve in (
-        lambda: approveFamily(apiRequestContext, quoteId, "ENERGY", user("M. Han")),
-        lambda: approveFamily(apiRequestContext, quoteId, "AUTOMATION", user("S. Lee")),
-        lambda: approveAmount(apiRequestContext, quoteId, user("D. Yoon")),
+        lambda: approveFamily(apiAs("M. Han"), quoteId, "ENERGY"),
+        lambda: approveFamily(apiAs("S. Lee"), quoteId, "AUTOMATION"),
+        lambda: approveAmount(apiAs("D. Yoon"), quoteId),
     ):
         rejected = placeOrder(apiRequestContext, quoteId)
         assert rejected.status == 403
@@ -110,25 +110,26 @@ def test_order_requires_every_approval(
 @pytest.mark.parametrize(
     ("name", "actor", "status"),
     [
-        ("에너지 팀장", user("M. Han"), 200),
-        ("에너지 팀원", user("Y. Jung"), 200),
-        ("다른 팀의 팀장", user("S. Lee"), 403),
-        ("C레벨", user("C. Park"), 403),
-        ("관리자", ADMIN, 403),
+        ("에너지 팀장", "M. Han", 200),
+        ("에너지 팀원", "Y. Jung", 200),
+        ("다른 팀의 팀장", "S. Lee", 403),
+        ("C레벨", "C. Park", 403),
+        ("관리자", "Admin", 403),
     ],
     ids=["lead", "member", "other-team", "c-level", "admin"],
 )
 def test_family_can_only_be_approved_by_its_team(
     apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
     requestQuote: Callable[..., APIResponse],
     name: str,
-    actor: dict[str, str],
+    actor: str,
     status: int,
 ) -> None:
     """에너지 제품 승인: {name} → {status}"""
     quoteId = requestQuote(("ENE-300", 1)).json()["id"]
 
-    assert approveFamily(apiRequestContext, quoteId, "ENERGY", actor).status == status
+    assert approveFamily(apiAs(actor), quoteId, "ENERGY").status == status
     assert placeOrder(apiRequestContext, quoteId).status == status
 
 
@@ -175,6 +176,7 @@ def test_amount_limits_include_the_exact_amount(
 )
 def test_amount_approval_requires_level(
     apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
     requestQuote: Callable[..., APIResponse],
     quantity: int,
     lower: str,
@@ -183,41 +185,41 @@ def test_amount_approval_requires_level(
     """금액 승인: 직급이 낮은 {lower}는 거부, {approver}는 승인 (필름 {quantity}개)"""
     quoteId = requestQuote(("PKG-100", quantity)).json()["id"]
 
-    assert approveAmount(apiRequestContext, quoteId, user(lower)).status == 403
-    assert approveAmount(apiRequestContext, quoteId, ADMIN).status == 403
-    approved = approveAmount(apiRequestContext, quoteId, user(approver))
+    assert approveAmount(apiAs(lower), quoteId).status == 403
+    assert approveAmount(apiRequestContext, quoteId).status == 403
+    approved = approveAmount(apiAs(approver), quoteId)
     assert approved.status == 200
     assert (approved.json()["status"], approved.json()["amountApproval"]["approvedBy"]) == ("READY", approver)
-    assert approveAmount(apiRequestContext, quoteId, user("C. Park")).status == 409
+    assert approveAmount(apiAs("C. Park"), quoteId).status == 409
 
 
 def test_amount_approval_is_rejected_when_not_needed(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """소액 견적은 금액 승인 대상이 아니다"""
     quoteId = requestQuote(("PKG-100", 1)).json()["id"]
 
-    assert approveAmount(apiRequestContext, quoteId, user("C. Park")).status == 400
+    assert approveAmount(apiAs("C. Park"), quoteId).status == 400
 
 
 @pytest.mark.parametrize(
     ("name", "actor", "status"),
     [
-        ("담당 영업사원", user("J. Kim"), 201),
-        ("다른 영업사원", user("Y. Jung"), 403),
-        ("PM", user("D. Yoon"), 201),
-        ("관리자", ADMIN, 201),
-        ("비밀번호가 틀린 담당자", {"username": "J. Kim", "password": "wrong"}, 401),
-        ("로그인하지 않은 사용자", {}, 400),
+        ("담당 영업사원", "J. Kim", 201),
+        ("다른 영업사원", "Y. Jung", 403),
+        ("PM", "D. Yoon", 201),
+        ("관리자", "Admin", 201),
     ],
-    ids=["owner", "other-sales", "pm", "admin", "wrong-password", "no-credentials"],
+    ids=["owner", "other-sales", "pm", "admin"],
 )
 def test_quote_and_order_permission(
     apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
     requestQuote: Callable[..., APIResponse],
     dealId: int,
     name: str,
-    actor: dict[str, str],
+    actor: str,
     status: int,
 ) -> None:
     """견적 작성과 주문: {name} → {status}"""
@@ -226,10 +228,10 @@ def test_quote_and_order_permission(
         item["id"] for item in apiRequestContext.get("/api/products").json() if item["sku"] == "PKG-100"
     )
 
-    created = apiRequestContext.post("/api/quotes", data={
-        "dealId": dealId, "lines": [{"productId": productId, "quantity": 1}], **actor,
+    created = apiAs(actor).post("/api/quotes", data={
+        "dealId": dealId, "lines": [{"productId": productId, "quantity": 1}],
     })
-    ordered = placeOrder(apiRequestContext, quote["id"], actor)
+    ordered = placeOrder(apiAs(actor), quote["id"])
 
     assert (created.status, ordered.status) == (status, 200 if status == 201 else status)
     quotes = apiRequestContext.get(f"/api/quotes?dealId={dealId}").json()
@@ -238,14 +240,16 @@ def test_quote_and_order_permission(
 
 
 def test_test_key_only_works_for_its_quote_family_and_latest_issue(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """테스트 승인 키는 해당 견적과 제품군에서 마지막에 발급한 것만 유효하다"""
     first = requestQuote(("AUT-200", 1), ("ENE-300", 1)).json()["id"]
     second = requestQuote(("ENE-300", 1)).json()["id"]
 
     def approve(quoteId: int, family: str, key: str) -> int:
-        return approveFamily(apiRequestContext, quoteId, family, user("J. Kim"), key=key).status
+        return approveFamily(apiAs("J. Kim"), quoteId, family, key=key).status
 
     assert approve(second, "ENERGY", "not-issued") == 403
     oldKey = issueKey(apiRequestContext, first, "ENERGY")
@@ -296,24 +300,25 @@ def test_deal_with_quote_cannot_be_deleted(
     """견적이 있는 영업기회는 삭제할 수 없다"""
     assert requestQuote(("PKG-100", 1)).status == 201
 
-    assert apiRequestContext.delete(f"/api/deals/{dealId}", data=ADMIN).status == 409
+    assert apiRequestContext.delete(f"/api/deals/{dealId}").status == 409
     assert apiRequestContext.get(f"/api/deals/{dealId}").status == 200
 
 
-def pendingFor(api: APIRequestContext, approver: str, quoteId: int) -> dict | None:
-    response = api.get("/api/quotes/pending-approvals", params={"approver": approver})
+def pendingFor(api: APIRequestContext, quoteId: int) -> dict | None:
+    response = api.get("/api/quotes/pending-approvals")
     assert response.status == 200
     return next((item for item in response.json() if item["quoteId"] == quoteId), None)
 
 
 def test_pending_approvals_reach_only_responsible_users(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """승인 요청은 담당 팀과 필요한 직급에게만 보이고 승인하면 사라진다"""
     quoteId = requestQuote(("ENE-300", 6)).json()["id"]
 
     def kinds(approver: str) -> tuple | None:
-        item = pendingFor(apiRequestContext, approver, quoteId)
+        item = pendingFor(apiAs(approver), quoteId)
         return item and (item["family"], item["requiredLevel"])
 
     assert {name: kinds(name) for name in ("Y. Jung", "M. Han", "D. Yoon", "S. Lee", "C. Park", "J. Kim", "Admin")} == {
@@ -321,50 +326,46 @@ def test_pending_approvals_reach_only_responsible_users(
         "S. Lee": None, "C. Park": None, "J. Kim": None, "Admin": None,
     }
 
-    assert approveFamily(apiRequestContext, quoteId, "ENERGY", user("Y. Jung")).status == 200
+    assert approveFamily(apiAs("Y. Jung"), quoteId, "ENERGY").status == 200
     assert (kinds("Y. Jung"), kinds("M. Han"), kinds("D. Yoon")) == (None, None, (None, "PM"))
-    assert approveAmount(apiRequestContext, quoteId, user("D. Yoon")).status == 200
+    assert approveAmount(apiAs("D. Yoon"), quoteId).status == 200
     assert kinds("D. Yoon") is None
 
 
 def test_pending_approvals_combine_team_and_level(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """팀과 금액 승인을 모두 맡은 팀장에게는 한 견적이 한 번만 보인다"""
     quoteId = requestQuote(("ENE-300", 12)).json()["id"]
 
-    response = apiRequestContext.get("/api/quotes/pending-approvals", params={"approver": "m. han"})
+    response = apiAs("M. Han").get("/api/quotes/pending-approvals")
     items = [item for item in response.json() if item["quoteId"] == quoteId]
     assert [(item["family"], item["requiredLevel"]) for item in items] == [("ENERGY", "TEAM_LEAD")]
 
 
-def test_pending_approvals_are_empty_for_unknown_user(apiRequestContext: APIRequestContext) -> None:
-    """없는 사용자의 승인 요청은 비어 있다"""
-    response = apiRequestContext.get("/api/quotes/pending-approvals", params={"approver": "Nobody"})
-
-    assert (response.status, response.json()) == (200, [])
-
-
 def test_higher_level_covers_level_without_members(
-    apiRequestContext: APIRequestContext, requestQuote: Callable[..., APIResponse],
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
 ) -> None:
     """해당 직급에 아무도 없으면 바로 위 직급에게 승인 요청이 보인다"""
     quoteId = requestQuote(("PKG-100", 600)).json()["id"]
-    users = apiRequestContext.post("/api/users/list", data=ADMIN).json()
+    users = apiRequestContext.get("/api/users").json()
     managers = [item for item in users if item["jobLevel"] == "PM"]
 
     def assign(item: dict, level: str) -> None:
         assert apiRequestContext.patch(
             f"/api/users/{item['id']}/assignment",
-            data={"jobLevel": level, "team": item["team"], **ADMIN},
+            data={"jobLevel": level, "team": item["team"]},
         ).status == 200
 
     try:
         for item in managers:
             assign(item, "SALES")
-        assert pendingFor(apiRequestContext, "D. Yoon", quoteId) is None
-        assert pendingFor(apiRequestContext, "S. Lee", quoteId)["requiredLevel"] == "PM"
-        assert pendingFor(apiRequestContext, "C. Park", quoteId) is None
+        assert pendingFor(apiAs("D. Yoon"), quoteId) is None
+        assert pendingFor(apiAs("S. Lee"), quoteId)["requiredLevel"] == "PM"
+        assert pendingFor(apiAs("C. Park"), quoteId) is None
     finally:
         for item in managers:
             assign(item, "PM")

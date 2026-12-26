@@ -34,8 +34,8 @@ applyLanguage();
 const notificationDialog = document.querySelector("#notificationDialog");
 const notificationList = document.querySelector("#notificationList");
 
-function loadPendingApprovals(username) {
-  return request(`/api/quotes/pending-approvals?${new URLSearchParams({ approver: username })}`);
+function loadPendingApprovals() {
+  return request("/api/quotes/pending-approvals");
 }
 
 function showPendingCount(count) {
@@ -46,10 +46,8 @@ function showPendingCount(count) {
 
 // 버튼의 숫자는 보조 정보라, 불러오지 못해도 하던 일을 막지 않는다.
 async function refreshPendingApprovals() {
-  const username = currentUsername.value.trim();
   try {
-    const pending = username ? await loadPendingApprovals(username) : [];
-    if (username === currentUsername.value.trim()) showPendingCount(pending.length);
+    showPendingCount((await loadPendingApprovals()).length);
   } catch (error) {
     console.error(error);
   }
@@ -72,14 +70,13 @@ function renderPendingApproval(item) {
 }
 
 async function openNotifications() {
-  const username = currentUsername.value.trim();
-  document.querySelector("#notificationDialogTitle").textContent = t("notificationsFor")(username);
+  document.querySelector("#notificationDialogTitle").textContent = t("notificationsFor")(currentUser.username);
   notificationList.replaceChildren();
   notificationDialog.showModal();
   try {
     const [pending, items] = await Promise.all([
-      loadPendingApprovals(username),
-      request(`/api/notifications?${new URLSearchParams({ recipient: username })}`),
+      loadPendingApprovals(),
+      request("/api/notifications"),
     ]);
     showPendingCount(pending.length);
     const cards = [...pending.map(renderPendingApproval), ...items.map((item) => make("p", "quote-card",
@@ -92,5 +89,3 @@ async function openNotifications() {
 
 document.querySelector("#notificationsButton").addEventListener("click", openNotifications);
 document.querySelector("#closeNotificationDialogButton").addEventListener("click", () => notificationDialog.close());
-currentUsername.addEventListener("change", refreshPendingApprovals);
-refreshPendingApprovals();

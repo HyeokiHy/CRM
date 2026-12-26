@@ -9,13 +9,11 @@ def openQuotes(
     api: APIRequestContext,
     board: CrmBoardPage,
     dialog: QuoteDialog,
-    username: str | None = None,
+    username: str = "Admin",
 ) -> DealTestData:
     deal = newDeal(owner="J. Kim")
     assert api.post("/api/deals", data=deal.apiPayload()).status == 201
-    board.open()
-    if username:
-        board.setCurrentUser(username, "password")
+    board.signInAs(username)
     board.openQuotes("Registration", deal.company)
     dialog.expectReady()
     return deal
@@ -85,8 +83,7 @@ def test_large_energy_quote_is_approved_by_team_and_level(
     quoteDialog.button("Approve as Energy team").click()
     expect(quoteDialog.error()).to_have_text("Only the ENERGY team can approve ENERGY products.")
 
-    quoteDialog.close()
-    crmBoardPage.setCurrentUser("Y. Jung", "password")
+    crmBoardPage.signInAs("Y. Jung")
     crmBoardPage.openQuotes("Registration", deal.company)
     quoteDialog.button("Approve as Energy team").click()
     expect(quoteDialog.quote()).to_contain_text("Energy products approved by Y. Jung")
@@ -94,15 +91,13 @@ def test_large_energy_quote_is_approved_by_team_and_level(
     expect(quoteDialog.error()).to_have_text("Approving this amount requires TEAM_LEAD or above.")
     expect(quoteDialog.button("Place order")).to_be_disabled()
 
-    quoteDialog.close()
-    crmBoardPage.setCurrentUser("S. Lee", "password")
+    crmBoardPage.signInAs("S. Lee")
     crmBoardPage.notificationsButton().click()
     quoteDialog.dialog.get_by_role("button", name=deal.company).click()
     quoteDialog.button("Approve amount").click()
     expect(quoteDialog.quote()).to_contain_text("Amount approved by S. Lee")
 
-    quoteDialog.close()
-    crmBoardPage.setCurrentUser("J. Kim", "password")
+    crmBoardPage.signInAs("J. Kim")
     crmBoardPage.openQuotes("Registration", deal.company)
     quoteDialog.button("Place order").click()
     expect(quoteDialog.status()).to_have_text("Ordered")

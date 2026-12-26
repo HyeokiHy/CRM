@@ -2,7 +2,6 @@ import time
 
 from playwright.sync_api import APIRequestContext, APIResponse
 
-from data.deal_api import ADMIN
 from data.deal_test_data import DealTestData
 
 
@@ -13,30 +12,26 @@ def createQuote(api: APIRequestContext, deal: DealTestData, sku: str, quantity: 
     quote = api.post("/api/quotes", data={
         "dealId": created.json()["id"],
         "lines": [{"productId": products[sku], "quantity": quantity}],
-        **ADMIN,
     })
     assert quote.status == 201
     return quote.json()
 
 
-def placeOrder(
-    api: APIRequestContext, quoteId: int, actor: dict[str, str] = ADMIN,
-) -> APIResponse:
-    return api.post(f"/api/quotes/{quoteId}/order", data=actor)
+def placeOrder(api: APIRequestContext, quoteId: int) -> APIResponse:
+    return api.post(f"/api/quotes/{quoteId}/order")
 
 
-def approveFamily(
-    api: APIRequestContext, quoteId: int, family: str, actor: dict[str, str], **key: str,
-) -> APIResponse:
-    return api.post(f"/api/quotes/{quoteId}/approvals", data={"family": family, **key, **actor})
+def approveFamily(api: APIRequestContext, quoteId: int, family: str, **key: str) -> APIResponse:
+    return api.post(f"/api/quotes/{quoteId}/approvals", data={"family": family, **key})
 
 
-def approveAmount(api: APIRequestContext, quoteId: int, actor: dict[str, str]) -> APIResponse:
-    return api.post(f"/api/quotes/{quoteId}/amount-approval", data=actor)
+def approveAmount(api: APIRequestContext, quoteId: int) -> APIResponse:
+    return api.post(f"/api/quotes/{quoteId}/amount-approval")
 
 
 def notificationsFor(api: APIRequestContext, deal: DealTestData) -> list[dict]:
-    response = api.get("/api/notifications", params={"recipient": deal.owner})
+    """api로 로그인한 사용자가 받은 알림 중 이 Deal의 것."""
+    response = api.get("/api/notifications")
     assert response.status == 200
     return [item for item in response.json() if item["company"] == deal.company]
 

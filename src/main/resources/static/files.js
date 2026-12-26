@@ -88,7 +88,7 @@ function renderFile(file) {
   const remove = make("button", "ghost", t("deleteFile"));
   remove.type = "button";
   remove.addEventListener("click", () => runFileAction(remove, async () => {
-    await request(`/api/attachments/${file.id}`, { method: "DELETE", body: JSON.stringify(credentials()) });
+    await request(`/api/attachments/${file.id}`, { method: "DELETE" });
     await loadFiles();
   }));
   row.append(info, download, remove);
@@ -102,10 +102,7 @@ function formatFileSize(bytes) {
 }
 
 async function downloadFile(file) {
-  const response = await send(`/api/attachments/${file.id}/download`, {
-    method: "POST",
-    body: JSON.stringify(credentials()),
-  });
+  const response = await send(`/api/attachments/${file.id}/download`);
   const url = URL.createObjectURL(await response.blob());
   const link = make("a");
   link.href = url;
@@ -120,7 +117,6 @@ fileForm.addEventListener("submit", (event) => {
     const file = fileInput.files[0];
     if (file.size > MAX_FILE_BYTES) throw new Error(t("fileTooLarge"));
     const body = new FormData();
-    Object.entries(credentials()).forEach(([name, value]) => body.append(name, value));
     body.append("file", file);
     await request(`/api/deals/${fileDeal.id}/attachments`, { method: "POST", body });
     fileForm.reset();

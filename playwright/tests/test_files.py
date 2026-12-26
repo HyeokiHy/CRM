@@ -11,7 +11,7 @@ def test_file_upload_download_and_delete(
     """화면에서 파일을 올리고 받고 지울 수 있으며 거부 이유가 보인다"""
     deal = newDeal()
     assert apiRequestContext.post("/api/deals", data=deal.apiPayload()).status == 201
-    page.reload()
+    crmBoardPage.open()
     crmBoardPage.dealCard("Registration", deal.company).get_by_role("button", name="Files", exact=True).click()
     dialog = page.get_by_role("dialog")
     expect(dialog).to_contain_text("No files yet")

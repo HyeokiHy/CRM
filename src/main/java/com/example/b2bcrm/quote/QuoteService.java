@@ -11,7 +11,6 @@ import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.product.ProductRepository;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
 import com.example.b2bcrm.quote.dto.PendingApprovalResponse;
-import com.example.b2bcrm.quote.dto.QuoteActorRequest;
 import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
 import com.example.b2bcrm.quote.dto.QuoteResponse;
@@ -66,11 +65,8 @@ public class QuoteService {
 
     /** 저장해 둔 알림이 아니라 지금 상태로 계산하므로, 승인되거나 담당이 바뀌면 바로 반영된다. */
     @Transactional(readOnly = true)
-    public List<PendingApprovalResponse> findPendingApprovals(String approver) {
-        return userService.findByUsername(approver).map(this::pendingApprovalsOf).orElse(List.of());
-    }
-
-    private List<PendingApprovalResponse> pendingApprovalsOf(AppUser user) {
+    public List<PendingApprovalResponse> findPendingApprovals() {
+        AppUser user = userService.currentUser();
         List<JobLevel> levels = userService.approvalLevelsOf(user);
         return quoteRepository.findWaitingFor(user.getTeam(), levels).stream()
             .map(quote -> PendingApprovalResponse.from(
@@ -82,7 +78,7 @@ public class QuoteService {
 
     @Transactional
     public QuoteResponse createQuote(QuoteCreateRequest request) {
-        AppUser actor = userService.authenticate(request.username(), request.password());
+        AppUser actor = userService.currentUser();
         Deal deal = dealRepository.findById(request.dealId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
 
@@ -105,7 +101,7 @@ public class QuoteService {
 
     @Transactional
     public QuoteResponse approveQuote(Long id, QuoteApproveRequest request) {
-        AppUser actor = userService.authenticate(request.username(), request.password());
+        AppUser actor = userService.currentUser();
         Quote quote = getQuoteForUpdate(id);
         QuoteApproval approval = getPendingApproval(quote, request.family());
         if (request.key() == null) {
@@ -118,8 +114,8 @@ public class QuoteService {
     }
 
     @Transactional
-    public QuoteResponse approveAmount(Long id, QuoteActorRequest request) {
-        AppUser actor = userService.authenticate(request.username(), request.password());
+    public QuoteResponse approveAmount(Long id) {
+        AppUser actor = userService.currentUser();
         Quote quote = getQuoteForUpdate(id);
         requireAmountApprover(quote, actor);
         quote.approveAmount(actor.getUsername());
@@ -127,8 +123,8 @@ public class QuoteService {
     }
 
     @Transactional
-    public QuoteResponse placeOrder(Long id, QuoteActorRequest request) {
-        AppUser actor = userService.authenticate(request.username(), request.password());
+    public QuoteResponse placeOrder(Long id) {
+        AppUser actor = userService.currentUser();
         Quote quote = getQuoteForUpdate(id);
         requireSalesPermission(quote.getDeal(), actor);
         requireOrderable(quote);

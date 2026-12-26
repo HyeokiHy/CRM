@@ -5,7 +5,6 @@ import java.util.List;
 import com.example.b2bcrm.quote.dto.ApprovalKeyRequest;
 import com.example.b2bcrm.quote.dto.ApprovalKeyResponse;
 import com.example.b2bcrm.quote.dto.PendingApprovalResponse;
-import com.example.b2bcrm.quote.dto.QuoteActorRequest;
 import com.example.b2bcrm.quote.dto.QuoteApproveRequest;
 import com.example.b2bcrm.quote.dto.QuoteCreateRequest;
 import com.example.b2bcrm.quote.dto.QuoteResponse;
@@ -35,8 +34,8 @@ public class QuoteController {
     }
 
     @GetMapping("/pending-approvals")
-    public List<PendingApprovalResponse> listPendingApprovals(@RequestParam String approver) {
-        return quoteService.findPendingApprovals(approver);
+    public List<PendingApprovalResponse> listPendingApprovals() {
+        return quoteService.findPendingApprovals();
     }
 
     @PostMapping
@@ -56,12 +55,12 @@ public class QuoteController {
     }
 
     @PostMapping("/{id}/amount-approval")
-    public QuoteResponse approveAmount(@PathVariable Long id, @Valid @RequestBody QuoteActorRequest request) {
-        return quoteService.approveAmount(id, request);
+    public QuoteResponse approveAmount(@PathVariable Long id) {
+        return quoteService.approveAmount(id);
     }
 
     @PostMapping("/{id}/order")
-    public QuoteResponse placeOrder(@PathVariable Long id, @Valid @RequestBody QuoteActorRequest request) {
-        return quoteService.placeOrder(id, request);
+    public QuoteResponse placeOrder(@PathVariable Long id) {
+        return quoteService.placeOrder(id);
     }
 }

@@ -33,12 +33,14 @@ const stages = [
 
 const translations = {
   en: {
+    logIn: "Log in",
+    logOut: "Log out",
+    sessionEnded: "Your session has ended. Log in again.",
     appTitle: "Deal Pipeline",
     language: "Language",
     currentUser: "Current user",
     user: "User",
     password: "Password",
-    adminPlaceholder: "Admin",
     createUser: "Create User",
     pipelineSummary: "Pipeline summary",
     totalDeals: "Total deals",
@@ -73,15 +75,12 @@ const translations = {
     prev: "Prev",
     next: "Next",
     loadError: "Could not load CRM data. Check that Spring Boot is running.",
-    createUserRequired: "Enter a username and password before creating a user.",
     userCreated: (username) => `User ${username} was created.`,
-    createUserError: "Could not create user.",
     saveDealError: "Could not save deal. Check the server and input values.",
     deleteDealError: "Could not delete deal.",
     moveDealError: "Could not move deal.",
     stageHint: "To change the stage, use Prev or Next on the board.",
     newDealStageHint: "New deals start at Registration.",
-    credentialsRequired: "Enter the current user's username and password.",
     stages: {
       REGISTRATION: {
         name: "Registration",
@@ -111,12 +110,14 @@ const translations = {
     },
   },
   ko: {
+    logIn: "로그인",
+    logOut: "로그아웃",
+    sessionEnded: "로그인이 만료되었습니다. 다시 로그인하세요.",
     appTitle: "영업 파이프라인",
     language: "언어",
     currentUser: "현재 사용자",
     user: "사용자",
     password: "비밀번호",
-    adminPlaceholder: "관리자",
     createUser: "사용자 생성",
     pipelineSummary: "파이프라인 요약",
     totalDeals: "전체 거래",
@@ -151,15 +152,12 @@ const translations = {
     prev: "이전",
     next: "다음",
     loadError: "CRM 데이터를 불러오지 못했습니다. Spring Boot가 실행 중인지 확인하세요.",
-    createUserRequired: "사용자 생성 전에 사용자명과 비밀번호를 입력하세요.",
     userCreated: (username) => `${username} 사용자를 생성했습니다.`,
-    createUserError: "사용자를 생성하지 못했습니다.",
     saveDealError: "거래를 저장하지 못했습니다. 서버와 입력값을 확인하세요.",
     deleteDealError: "거래를 삭제하지 못했습니다.",
     moveDealError: "거래 단계를 이동하지 못했습니다.",
     stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
     newDealStageHint: "새 거래는 등록 단계에서 시작합니다.",
-    credentialsRequired: "현재 사용자의 사용자명과 비밀번호를 입력하세요.",
     stages: {
       REGISTRATION: {
         name: "등록",
@@ -189,12 +187,14 @@ const translations = {
     },
   },
   ja: {
+    logIn: "ログイン",
+    logOut: "ログアウト",
+    sessionEnded: "セッションが終了しました。もう一度ログインしてください。",
     appTitle: "営業パイプライン",
     language: "言語",
     currentUser: "現在のユーザー",
     user: "ユーザー",
     password: "パスワード",
-    adminPlaceholder: "管理者",
     createUser: "ユーザー作成",
     pipelineSummary: "パイプライン概要",
     totalDeals: "案件数",
@@ -229,15 +229,12 @@ const translations = {
     prev: "前へ",
     next: "次へ",
     loadError: "CRMデータを読み込めませんでした。Spring Bootが起動しているか確認してください。",
-    createUserRequired: "ユーザー作成前にユーザー名とパスワードを入力してください。",
     userCreated: (username) => `${username} ユーザーを作成しました。`,
-    createUserError: "ユーザーを作成できませんでした。",
     saveDealError: "案件を保存できませんでした。サーバーと入力内容を確認してください。",
     deleteDealError: "案件を削除できませんでした。",
     moveDealError: "案件のステージを移動できませんでした。",
     stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
     newDealStageHint: "新しい案件は登録ステージから始まります。",
-    credentialsRequired: "現在のユーザーのユーザー名とパスワードを入力してください。",
     stages: {
       REGISTRATION: {
         name: "登録",
@@ -291,20 +288,24 @@ const dealForm = document.querySelector("#dealForm");
 const deleteButton = document.querySelector("#deleteButton");
 const dialogTitle = document.querySelector("#dialogTitle");
 const stageSelect = document.querySelector("#stage");
-const currentUsername = document.querySelector("#currentUsername");
-const currentPassword = document.querySelector("#currentPassword");
-const createUserButton = document.querySelector("#createUserButton");
+let currentUser = null;
 
 function t(key) {
   return key.split(".").reduce((value, part) => value?.[part], translations[currentLanguage]) || key;
 }
 
-// 파일을 보낼 때(FormData)는 브라우저가 Content-Type을 정한다.
+// 로그인 세션은 브라우저가 쿠키로 보낸다. 쿠키의 CSRF 토큰은 헤더로도 보내야 서버가 받아준다.
 async function send(path, options = {}) {
-  const response = await fetch(path, {
-    headers: options.body instanceof FormData ? {} : { "Content-Type": "application/json" },
-    ...options,
-  });
+  const headers = {};
+  if (options.method) headers["X-XSRF-TOKEN"] = readCookie("XSRF-TOKEN");
+  // 파일을 보낼 때(FormData)는 브라우저가 Content-Type을 정한다.
+  if (typeof options.body === "string") headers["Content-Type"] = "application/json";
+  const response = await fetch(path, { ...options, headers });
+
+  if (response.status === 401 && path !== "/api/session") {
+    showLogin(t("sessionEnded"));
+    throw new Error(t("sessionEnded"));
+  }
 
   if (!response.ok) {
     const message = await response.text();
@@ -312,6 +313,30 @@ async function send(path, options = {}) {
   }
 
   return response;
+}
+
+function readCookie(name) {
+  return document.cookie.split("; ").find((item) => item.startsWith(`${name}=`))?.slice(name.length + 1) || "";
+}
+
+// 앞사람의 자료가 남지 않게 열린 창을 닫고 목록을 비운다.
+function showLogin(message) {
+  currentUser = null;
+  deals = [];
+  render();
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+  document.body.dataset.session = "none";
+  document.querySelector("#loginError").textContent = message;
+  document.querySelector("#loginError").hidden = !message;
+  document.querySelector("#loginForm input").focus();
+}
+
+function renderCurrentUser() {
+  const { username, jobLevel, team } = currentUser;
+  const name = document.createElement("strong");
+  name.textContent = username;
+  const details = [t(`jobLevelNames.${jobLevel}`), team && t("teamName")(t(`families.${team}`))].filter(Boolean);
+  document.querySelector("#currentUserInfo").replaceChildren(name, ` ${details.join(" · ")}`);
 }
 
 async function request(path, options) {
@@ -438,39 +463,12 @@ function renderDealCard(deal) {
   return card;
 }
 
-function credentials() {
-  const username = currentUsername.value.trim();
-  const password = currentPassword.value;
-  if (!username || !password) throw new Error(t("credentialsRequired"));
-  return { username, password };
-}
-
 async function moveDeal(id, direction) {
   await request(`/api/deals/${id}/move`, {
     method: "PATCH",
-    body: JSON.stringify({
-      direction,
-      ...credentials(),
-    }),
+    body: JSON.stringify({ direction }),
   });
   await loadDeals();
-}
-
-async function createUser() {
-  const username = currentUsername.value.trim();
-  const password = currentPassword.value;
-
-  if (!username || !password) {
-    alert(t("createUserRequired"));
-    return;
-  }
-
-  await request("/api/users", {
-    method: "POST",
-    body: JSON.stringify({ username, password }),
-  });
-
-  alert(t("userCreated")(username));
 }
 
 function openDialog(id) {
@@ -497,8 +495,8 @@ function openDialog(id) {
   document.querySelector("#expectedItems").value = deal?.expectedItems || "";
   document.querySelector("#nextAction").value = deal?.nextAction || "";
 
-  if (!isEditing && currentUsername.value.trim()) {
-    document.querySelector("#owner").value = currentUsername.value.trim();
+  if (!isEditing) {
+    document.querySelector("#owner").value = currentUser.username;
   }
 
   dealDialog.showModal();
@@ -527,7 +525,7 @@ async function handleSubmit(event) {
 
   await request(id ? `/api/deals/${id}` : "/api/deals", {
     method: id ? "PUT" : "POST",
-    body: JSON.stringify(id ? { ...payload, ...credentials() } : payload),
+    body: JSON.stringify(payload),
   });
 
   closeDialog();
@@ -538,10 +536,7 @@ async function deleteActiveDeal() {
   const id = document.querySelector("#dealId").value;
   if (!id) return;
 
-  await request(`/api/deals/${id}`, {
-    method: "DELETE",
-    body: JSON.stringify(credentials()),
-  });
+  await request(`/api/deals/${id}`, { method: "DELETE" });
   closeDialog();
   await loadDeals();
 }
@@ -606,6 +601,7 @@ function applyLanguage() {
     option.textContent = t(`priorities.${option.dataset.priorityOption}`);
   });
 
+  if (currentUser) renderCurrentUser();
   if (dealDialog.open) {
     const isEditing = Boolean(document.querySelector("#dealId").value);
     dialogTitle.textContent = isEditing ? t("editDeal") : t("newDeal");
@@ -614,7 +610,6 @@ function applyLanguage() {
 
 setupOptions();
 applyLanguage();
-loadDeals().catch(showLoadError);
 
 languageSelect.addEventListener("change", (event) => {
   currentLanguage = event.target.value;
@@ -624,12 +619,6 @@ languageSelect.addEventListener("change", (event) => {
 document.querySelector("#newDealButton").addEventListener("click", () => openDialog());
 document.querySelector("#closeDialogButton").addEventListener("click", closeDialog);
 document.querySelector("#cancelButton").addEventListener("click", closeDialog);
-createUserButton.addEventListener("click", () => {
-  createUser().catch((error) => {
-    console.error(error);
-    alert(error.message || t("createUserError"));
-  });
-});
 dealForm.addEventListener("submit", (event) => {
   handleSubmit(event).catch((error) => {
     console.error(error);

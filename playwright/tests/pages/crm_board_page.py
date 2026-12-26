@@ -5,9 +5,10 @@ from playwright.sync_api import Dialog, Locator, Page, expect
 
 
 class CrmBoardPage:
-    def __init__(self, page: Page, baseUrl: str) -> None:
+    def __init__(self, page: Page, baseUrl: str, cookiesFor: Callable[[str], list]) -> None:
         self.page = page
         self.baseUrl = baseUrl
+        self.cookiesFor = cookiesFor
 
     def open(self) -> None:
         self.page.goto(self.baseUrl, wait_until="domcontentloaded")
@@ -42,14 +43,15 @@ class CrmBoardPage:
             "button", name=buttonName, exact=True,
         ).click()
 
-    def setCurrentUser(self, username: str, password: str) -> None:
-        self.page.get_by_label("User", exact=True).fill(username)
-        self.page.get_by_label("Password", exact=True).fill(password)
+    def signInAs(self, username: str) -> None:
+        """로그인 화면을 거치지 않고 데모 사용자의 세션으로 보드를 연다."""
+        self.page.context.clear_cookies()
+        self.page.context.add_cookies(self.cookiesFor(username))
+        self.open()
+        expect(self.currentUser()).to_contain_text(username)
 
-    def createUser(self) -> str:
-        return self.alertAfter(
-            lambda: self.page.get_by_role("button", name="Create User", exact=True).click()
-        )
+    def currentUser(self) -> Locator:
+        return self.page.get_by_role("region", name="Current user")
 
     def alertAfter(self, action: Callable[[], None]) -> str:
         """action을 실행하고 알림창의 메시지를 돌려준다."""
