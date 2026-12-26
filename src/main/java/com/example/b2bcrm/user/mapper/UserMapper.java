@@ -20,6 +20,8 @@ public class UserMapper {
     }
 
     public UserResponse toResponse(AppUser user) {
-        return new UserResponse(user.getId(), user.getUsername(), user.getRole(), user.getJobLevel(), user.getTeam());
+        return new UserResponse(
+            user.getId(), user.getUsername(), user.getRole(), user.getJobLevel(), user.getTeam(),
+            user.isPasswordChangeRequired());
     }
 }

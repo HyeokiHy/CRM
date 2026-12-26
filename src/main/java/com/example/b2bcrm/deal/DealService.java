@@ -3,7 +3,10 @@ package com.example.b2bcrm.deal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import com.example.b2bcrm.attachment.AttachmentRepository;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
@@ -24,6 +27,7 @@ public class DealService {
     private final DealRepository dealRepository;
     private final UserService userService;
     private final DealMapper dealMapper;
+    private final DealVisibility dealVisibility;
     private final QuoteRepository quoteRepository;
     private final AttachmentRepository attachmentRepository;
 
@@ -31,12 +35,14 @@ public class DealService {
         DealRepository dealRepository,
         UserService userService,
         DealMapper dealMapper,
+        DealVisibility dealVisibility,
         QuoteRepository quoteRepository,
         AttachmentRepository attachmentRepository
     ) {
         this.dealRepository = dealRepository;
         this.userService = userService;
         this.dealMapper = dealMapper;
+        this.dealVisibility = dealVisibility;
         this.quoteRepository = quoteRepository;
         this.attachmentRepository = attachmentRepository;
     }
@@ -46,23 +52,25 @@ public class DealService {
         String normalizedStage = normalize(stage);
         String normalizedPriority = normalize(priority);
 
+        Predicate<Deal> visible = dealVisibility.visibleTo(userService.currentUser());
+
         return dealRepository.findAll().stream()
-            .filter(deal -> matchesSearch(deal, normalizedSearch))
             .filter(deal -> matchesStage(deal, normalizedStage))
             .filter(deal -> matchesPriority(deal, normalizedPriority))
             .sorted(Comparator.comparing(Deal::getCloseDate))
-            .map(dealMapper::toResponse)
+            .map(deal -> dealMapper.toResponse(deal, visible.test(deal)))
+            .filter(deal -> matchesSearch(deal, normalizedSearch))
             .collect(Collectors.toList());
     }
 
     public DealResponse findDeal(Long id) {
-        return dealMapper.toResponse(getDeal(id));
+        return toResponse(getDeal(id));
     }
 
     public DealResponse createDeal(DealCreateRequest request) {
         requireCreatableStage(request.getStage());
         Deal deal = dealMapper.toEntity(request);
-        return dealMapper.toResponse(dealRepository.save(deal));
+        return toResponse(dealRepository.save(deal));
     }
 
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
@@ -75,7 +83,7 @@ public class DealService {
             );
         }
         dealMapper.updateEntity(deal, request);
-        return dealMapper.toResponse(dealRepository.save(deal));
+        return toResponse(dealRepository.save(deal));
     }
 
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
@@ -97,7 +105,11 @@ public class DealService {
 
         deal.setStage(nextStage);
         deal.setProbability(nextStage.getDefaultProbability());
-        return dealMapper.toResponse(dealRepository.save(deal));
+        return toResponse(dealRepository.save(deal));
+    }
+
+    private DealResponse toResponse(Deal deal) {
+        return dealMapper.toResponse(deal, dealVisibility.visibleTo(userService.currentUser()).test(deal));
     }
 
     private void validateForwardMove(Deal deal, DealStage nextStage, AppUser actor) {
@@ -210,26 +222,31 @@ public class DealService {
         return deal;
     }
 
-    private Deal getDeal(Long id) {
+    /** 고객 정보와 금액을 볼 수 있는 Deal인지 확인한다. */
+    public void requireVisible(Deal deal, AppUser viewer) {
+        if (!dealVisibility.visibleTo(viewer).test(deal)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN, "Only the owner's team, a PM or above, or an admin can view these files.");
+        }
+    }
+
+    public Deal getDeal(Long id) {
         return dealRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
     }
 
-    private boolean matchesSearch(Deal deal, String search) {
-        if (search.isEmpty()) {
-            return true;
-        }
-
-        String searchable = String.join(" ",
+    /** 가린 값으로는 찾지 않는다. 검색 결과로 가린 내용을 알아낼 수 있기 때문이다. */
+    private boolean matchesSearch(DealResponse deal, String search) {
+        String searchable = Stream.of(
             deal.getCompany(),
             deal.getContact(),
             deal.getOwner(),
-            deal.getStage().getLabel(),
-            deal.getPriority().getLabel(),
+            deal.getStage(),
+            deal.getPriority(),
             deal.getNextAction(),
-            nullToEmpty(deal.getOpportunityLocation()),
-            nullToEmpty(deal.getExpectedItems())
-        ).toLowerCase(Locale.ROOT);
+            deal.getOpportunityLocation(),
+            deal.getExpectedItems()
+        ).filter(Objects::nonNull).collect(Collectors.joining(" ")).toLowerCase(Locale.ROOT);
 
         return searchable.contains(search);
     }
@@ -250,10 +267,6 @@ public class DealService {
 
     private String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private String nullToEmpty(String value) {
-        return value == null ? "" : value;
     }
 
     private boolean isBlank(String value) {

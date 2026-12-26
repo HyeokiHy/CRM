@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 올리기와 지우기는 Deal을 수정할 수 있는 사람만, 받기는 로그인한 사용자라면 누구나 할 수 있다. */
+/** 올리기와 지우기는 Deal을 수정할 수 있는 사람만, 목록과 받기는 Deal의 고객 정보를 볼 수 있는 사람만 할 수 있다. */
 @Service
 public class AttachmentService {
 
@@ -31,6 +31,7 @@ public class AttachmentService {
     }
 
     public List<AttachmentResponse> findAttachments(Long dealId) {
+        dealService.requireVisible(dealService.getDeal(dealId), userService.currentUser());
         return attachmentRepository.findSummaries(dealId);
     }
 
@@ -44,8 +45,11 @@ public class AttachmentService {
             attachmentRepository.save(new Attachment(deal, fileName, content, actor.getUsername())));
     }
 
+    @Transactional(readOnly = true)
     public Attachment download(Long id) {
-        return getAttachment(id);
+        Attachment attachment = getAttachment(id);
+        dealService.requireVisible(attachment.getDeal(), userService.currentUser());
+        return attachment;
     }
 
     @Transactional

@@ -28,24 +28,25 @@ public class DealMapper {
         deal.setExpectedItems(trimToNull(request.getExpectedItems()));
     }
 
-    public DealResponse toResponse(Deal deal) {
+    public DealResponse toResponse(Deal deal, boolean visible) {
         return new DealResponse(
             deal.getId(),
-            deal.getCompany(),
-            deal.getContact(),
+            visible ? deal.getCompany() : null,
+            visible ? deal.getContact() : null,
             deal.getOwner(),
             deal.getStage().getLabel(),
             deal.getStage().name(),
-            deal.getValue(),
+            visible ? deal.getValue() : null,
             deal.getProbability(),
             deal.getPriority().getLabel(),
             deal.getPriority().name(),
             deal.getCloseDate(),
-            deal.getNextAction(),
-            deal.getOpportunityLocation(),
+            visible ? deal.getNextAction() : null,
+            visible ? deal.getOpportunityLocation() : null,
             deal.getExpectedItems(),
             deal.getCreatedAt(),
-            deal.getUpdatedAt()
+            deal.getUpdatedAt(),
+            !visible
         );
     }
 

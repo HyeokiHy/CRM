@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.example.b2bcrm.user.AppUserRole;
+import com.example.b2bcrm.user.UserService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -14,9 +15,11 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer.FrameOptionsConfig;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,6 +32,7 @@ public class SecurityConfig {
         HttpSecurity http,
         SecurityContextRepository contextRepository,
         CsrfTokenRepository csrfTokenRepository,
+        UserService userService,
         JsonMapper jsonMapper
     ) throws Exception {
         return http
@@ -38,6 +42,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/session").permitAll()
                 .requestMatchers("/h2-console/**").hasRole(AppUserRole.ADMIN.name())
                 .anyRequest().authenticated())
+            .addFilterBefore(new SessionUserFilter(userService), AuthorizationFilter.class)
             .securityContext(context -> context.securityContextRepository(contextRepository))
             .csrf(csrf -> csrf
                 .spa()
@@ -51,7 +56,8 @@ public class SecurityConfig {
                 .authenticationEntryPoint((request, response, error) ->
                     writeError(jsonMapper, response, HttpStatus.UNAUTHORIZED, "Log in to continue."))
                 .accessDeniedHandler((request, response, error) ->
-                    writeError(jsonMapper, response, HttpStatus.FORBIDDEN, "Request refused. Reload the page and try again.")))
+                    writeError(jsonMapper, response, HttpStatus.FORBIDDEN, error instanceof CsrfException
+                        ? "Request refused. Reload the page and try again." : error.getMessage())))
             .build();
     }
 

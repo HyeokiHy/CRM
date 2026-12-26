@@ -11,13 +11,17 @@ public class UserResponse {
     private final AppUserRole role;
     private final JobLevel jobLevel;
     private final ProductFamily team;
+    private final boolean passwordChangeRequired;
 
-    public UserResponse(Long id, String username, AppUserRole role, JobLevel jobLevel, ProductFamily team) {
+    public UserResponse(
+        Long id, String username, AppUserRole role, JobLevel jobLevel, ProductFamily team, boolean passwordChangeRequired
+    ) {
         this.id = id;
         this.username = username;
         this.role = role;
         this.jobLevel = jobLevel;
         this.team = team;
+        this.passwordChangeRequired = passwordChangeRequired;
     }
 
     public Long getId() {
@@ -38,5 +42,9 @@ public class UserResponse {
 
     public ProductFamily getTeam() {
         return team;
+    }
+
+    public boolean isPasswordChangeRequired() {
+        return passwordChangeRequired;
     }
 }

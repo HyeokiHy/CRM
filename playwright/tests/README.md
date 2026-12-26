@@ -29,6 +29,8 @@ playwright/tests/
 ├── test_quote_order.py
 ├── test_files.py
 ├── test_login.py
+├── test_masking.py
+├── test_password.py
 └── test_user_management.py
 ```
 
@@ -48,6 +50,8 @@ playwright/tests/
 - **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
 - **Attachments**: 허용 형식, 확장자만 바꾼 파일, 크기, 권한, Deal 삭제 시 정리를 검증합니다.
 - **Login**: 로그인·로그아웃 화면, 세션이 끝났을 때 로그인 화면으로 돌아가는지 검증합니다. 다른 테스트는 `apiAs("사용자")`와 `signInAs("사용자")`로 이미 로그인한 세션을 다시 씁니다.
+- **Password**: 본인 변경, 관리자 초기화, 임시 비밀번호의 변경 강제, 다른 세션 종료와 추측 제한을 검증합니다.
+- **Masking**: 다른 팀 Deal의 고객 정보와 금액이 조회, 검색, 단계 이동, 견적, 알림, 첨부 파일 어디에서도 나오지 않는지 직급과 팀별로 검증합니다.
 - **Security**: 로그인 없는 요청과 CSRF 토큰 없는 변경을 거부하는지, 세션이 로그인마다 바뀌고 로그아웃하면 끝나는지, 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
 - **User management**: 관리자만 직급과 팀을 바꿀 수 있고, 바뀐 팀에 승인 요청이 바로 나타나는지 검증합니다.
 - **Pending approvals**: 승인 요청이 담당 팀과 직급에게만 보이고 승인하면 사라지는지 검증합니다.
@@ -68,7 +72,7 @@ playwright/tests/
 | Award → Closed는 owner 또는 Admin 필요 | UI authorization | 비소유자는 `403`, owner는 `200`, Closed 및 probability 100 |
 | Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
 | 수정으로는 Stage를 바꿀 수 없음 | Edit form 및 Update API | `400`, 기존 값 유지. 화면에서는 Stage 항목 잠김 |
-| 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인 실패 `401`, 로그인 정보 누락 `400` |
+| 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인하지 않으면 `401` |
 | 새 Deal은 Registration에서만 생성 | Create API 및 dialog | 다른 단계는 `400`. 화면에서는 Registration으로 고정 |
 | Deal CRUD endpoint는 resource 상태를 반영 | Deal API lifecycle | 생성 `201`, 조회/수정 `200`, 삭제 `204`, 이후 조회 `404` |
 

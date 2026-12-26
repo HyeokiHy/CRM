@@ -3,6 +3,7 @@ package com.example.b2bcrm.user;
 import java.net.URI;
 import java.util.List;
 import jakarta.validation.Valid;
+import com.example.b2bcrm.user.dto.TemporaryPasswordResponse;
 import com.example.b2bcrm.user.dto.UserAssignRequest;
 import com.example.b2bcrm.user.dto.UserCreateRequest;
 import com.example.b2bcrm.user.dto.UserResponse;
@@ -34,6 +35,11 @@ public class UserController {
     @PatchMapping("/{id}/assignment")
     public UserResponse assignUser(@PathVariable Long id, @Valid @RequestBody UserAssignRequest request) {
         return userService.assignUser(id, request);
+    }
+
+    @PostMapping("/{id}/password-reset")
+    public TemporaryPasswordResponse resetPassword(@PathVariable Long id) {
+        return userService.resetPassword(id);
     }
 
     @PostMapping

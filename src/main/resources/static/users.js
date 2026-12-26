@@ -1,7 +1,10 @@
 // 관리자가 사용자의 직급과 팀을 지정하는 화면. app.js와 quotes.js의 함수를 함께 쓴다.
 const userTranslations = {
   en: {
-    initialPassword: "Initial password",
+    initialPassword: "Initial password (8 characters or more)",
+    resetPassword: "Reset password",
+    confirmReset: (name) => `Reset the password of ${name}? They will be logged out everywhere.`,
+    temporaryPassword: (password) => `Temporary password: ${password} (shown only once)`,
     teamName: (team) => `${team} team`,
     users: "Users",
     jobLevel: "Level",
@@ -12,7 +15,10 @@ const userTranslations = {
     jobLevelNames: { SALES: "Sales", PM: "PM", TEAM_LEAD: "Team lead", C_LEVEL: "C-level" },
   },
   ko: {
-    initialPassword: "첫 비밀번호",
+    initialPassword: "첫 비밀번호 (8자 이상)",
+    resetPassword: "비밀번호 초기화",
+    confirmReset: (name) => `${name}의 비밀번호를 초기화할까요? 로그인된 곳에서 모두 로그아웃됩니다.`,
+    temporaryPassword: (password) => `임시 비밀번호: ${password} (지금만 볼 수 있습니다)`,
     teamName: (team) => `${team} 팀`,
     users: "사용자 관리",
     jobLevel: "직급",
@@ -23,7 +29,10 @@ const userTranslations = {
     jobLevelNames: { SALES: "영업사원", PM: "PM", TEAM_LEAD: "팀장", C_LEVEL: "C레벨" },
   },
   ja: {
-    initialPassword: "初期パスワード",
+    initialPassword: "初期パスワード（8文字以上）",
+    resetPassword: "パスワードを初期化",
+    confirmReset: (name) => `${name} のパスワードを初期化しますか？すべての端末からログアウトされます。`,
+    temporaryPassword: (password) => `仮パスワード: ${password}（今だけ表示されます）`,
     teamName: (team) => `${team}チーム`,
     users: "ユーザー管理",
     jobLevel: "役職",
@@ -90,7 +99,22 @@ function renderUser(user) {
       save.disabled = false;
     }
   });
-  row.append(make("strong", "", user.username), jobLevel, team, save, result);
+  const reset = make("button", "ghost", t("resetPassword"));
+  reset.type = "button";
+  if (user.id === currentUser.id) reset.style.visibility = "hidden";
+  reset.addEventListener("click", async () => {
+    if (!confirm(t("confirmReset")(user.username))) return;
+    reset.disabled = true;
+    try {
+      const { temporaryPassword } = await request(`/api/users/${user.id}/password-reset`, { method: "POST" });
+      result.textContent = t("temporaryPassword")(temporaryPassword);
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      reset.disabled = false;
+    }
+  });
+  row.append(make("strong", "", user.username), jobLevel, team, save, reset, result);
   return row;
 }
 

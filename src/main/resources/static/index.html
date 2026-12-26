@@ -45,8 +45,30 @@
         <button class="primary" type="submit" data-i18n="logIn">Log in</button>
       </form>
 
+      <form id="passwordForm" class="login-form password-only" aria-labelledby="passwordTitle">
+        <h2 id="passwordTitle" data-i18n="changePassword">Change password</h2>
+        <p id="passwordHint" data-i18n="passwordChangeRequired">You are using a temporary password. Set your own to continue.</p>
+        <label>
+          <span data-i18n="currentPassword">Current password</span>
+          <input name="currentPassword" type="password" autocomplete="current-password" maxlength="120" required />
+        </label>
+        <label>
+          <span data-i18n="newPassword">New password (8 characters or more)</span>
+          <input name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="120" required />
+        </label>
+        <label>
+          <span data-i18n="confirmPassword">Confirm new password</span>
+          <input name="confirmPassword" type="password" autocomplete="new-password" maxlength="120" required />
+        </label>
+        <p id="passwordError" class="quote-error" role="alert" hidden></p>
+        <button class="primary" type="submit" data-i18n="changePassword">Change password</button>
+        <button class="ghost" id="leavePasswordButton" type="button"></button>
+      </form>
+
       <section class="user-panel work-only" aria-label="Current user" data-i18n-aria-label="currentUser">
         <p id="currentUserInfo"></p>
+        <p id="accountMessage" role="status"></p>
+        <button class="ghost" id="changePasswordButton" type="button" data-i18n="changePassword">Change password</button>
         <button class="ghost" id="logoutButton" type="button" data-i18n="logOut">Log out</button>
       </section>
 
@@ -68,6 +90,8 @@
           <p data-i18n="activeAccounts">Active accounts</p>
         </div>
       </section>
+
+      <p id="maskedNote" class="work-only" data-i18n="maskedNote" hidden></p>
 
       <section class="controls work-only" aria-label="Pipeline controls" data-i18n-aria-label="pipelineControls">
         <label class="search">
@@ -208,7 +232,7 @@
           </label>
           <label>
             <span data-i18n="initialPassword">Initial password</span>
-            <input name="password" type="password" autocomplete="new-password" maxlength="120" required />
+            <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="120" required />
           </label>
           <button class="primary" type="submit" data-i18n="createUser">Create User</button>
           <p class="user-result" id="createUserResult" role="status"></p>

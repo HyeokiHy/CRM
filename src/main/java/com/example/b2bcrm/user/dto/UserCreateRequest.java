@@ -1,5 +1,6 @@
 package com.example.b2bcrm.user.dto;
 
+import com.example.b2bcrm.user.PasswordHasher;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -10,7 +11,7 @@ public class UserCreateRequest {
     private String username;
 
     @NotBlank
-    @Size(max = 120)
+    @Size(min = PasswordHasher.MIN_LENGTH, max = PasswordHasher.MAX_LENGTH)
     private String password;
 
     public String getUsername() {

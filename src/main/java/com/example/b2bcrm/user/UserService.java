@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import com.example.b2bcrm.product.ProductFamily;
+import com.example.b2bcrm.user.dto.PasswordChangeRequest;
+import com.example.b2bcrm.user.dto.TemporaryPasswordResponse;
 import com.example.b2bcrm.user.dto.UserAssignRequest;
 import com.example.b2bcrm.user.dto.UserCreateRequest;
 import com.example.b2bcrm.user.dto.UserResponse;
@@ -41,7 +43,7 @@ public class UserService {
         }
 
         AppUser user = userMapper.toEntity(request);
-        user.setPassword(passwordHasher.hash(request.getPassword()));
+        user.changePassword(passwordHasher.hash(request.getPassword()), true);
         return userMapper.toResponse(userRepository.save(user));
     }
 
@@ -52,10 +54,45 @@ public class UserService {
 
     public UserResponse assignUser(Long id, UserAssignRequest request) {
         requireUserAdmin();
-        AppUser user = userRepository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        AppUser user = getUser(id);
         user.assign(request.jobLevel(), request.team());
         return userMapper.toResponse(userRepository.save(user));
+    }
+
+    /** 임시 비밀번호로 바꾸고 잠금을 푼다. 그 사용자가 열어 둔 세션은 모두 끝난다. */
+    public TemporaryPasswordResponse resetPassword(Long id) {
+        requireUserAdmin();
+        AppUser user = getUser(id);
+        if (user.getId().equals(currentUser().getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use Change password for your own account.");
+        }
+        String temporaryPassword = passwordHasher.newTemporaryPassword();
+        user.changePassword(passwordHasher.hash(temporaryPassword), true);
+        userRepository.save(user);
+        loginAttempts.reset(id);
+        return new TemporaryPasswordResponse(temporaryPassword);
+    }
+
+    /** 열려 있는 화면을 남이 써도 현재 비밀번호를 모르면 바꿀 수 없다. 틀린 횟수는 로그인 실패와 함께 센다. */
+    public AppUser changePassword(PasswordChangeRequest request) {
+        AppUser user = currentUser();
+        if (!matchesPassword(user, request.currentPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect.");
+        }
+        if (request.newPassword().equals(request.currentPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a password different from the current one.");
+        }
+        user.changePassword(passwordHasher.hash(request.newPassword()), false);
+        return userRepository.save(user);
+    }
+
+    private boolean matchesPassword(AppUser user, String password) {
+        return loginAttempts.verify(user.getId(), () -> passwordHasher.matches(password, user.getPassword()));
+    }
+
+    private AppUser getUser(Long id) {
+        return userRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
     }
 
     private void requireUserAdmin() {
@@ -71,8 +108,15 @@ public class UserService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Log in to continue."));
     }
 
-    private Optional<AppUser> findByUsername(String username) {
+    public Optional<AppUser> findByUsername(String username) {
         return userRepository.findByUsernameIgnoreCase(username.trim());
+    }
+
+    /** 본인과 같은 팀 동료의 사용자명. 팀이 없으면 본인뿐이다. */
+    public List<String> usernamesInTeamOf(AppUser user) {
+        return user.getTeam() == null
+            ? List.of(user.getUsername())
+            : userRepository.findByTeam(user.getTeam()).stream().map(AppUser::getUsername).toList();
     }
 
     /** 이 사용자가 맡는 금액 승인 직급. 바로 아래 직급에 아무도 없으면 그 직급의 승인도 맡는다. */
@@ -94,8 +138,7 @@ public class UserService {
             passwordHasher.matchUnknownUser(password);
         }
         return user
-            .filter(found -> loginAttempts.verify(
-                found.getId(), () -> passwordHasher.matches(password, found.getPassword())))
+            .filter(found -> matchesPassword(found, password))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password."));
     }
 

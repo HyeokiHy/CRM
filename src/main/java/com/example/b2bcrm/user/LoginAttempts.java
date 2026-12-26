@@ -50,6 +50,11 @@ public class LoginAttempts {
         }
     }
 
+    /** 관리자가 비밀번호를 초기화하면 잠금도 푼다. */
+    public void reset(Long userId) {
+        attemptsByUser.remove(userId);
+    }
+
     private static class Attempts {
         private int failures;
         private Instant lockedUntil = Instant.MIN;

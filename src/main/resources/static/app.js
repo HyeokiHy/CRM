@@ -33,6 +33,9 @@ const stages = [
 
 const translations = {
   en: {
+    hiddenCompany: "Hidden customer",
+    hiddenValue: "Hidden",
+    maskedNote: "Deals of other teams hide customer and amount, and are left out of the amounts and accounts above.",
     logIn: "Log in",
     logOut: "Log out",
     sessionEnded: "Your session has ended. Log in again.",
@@ -110,6 +113,9 @@ const translations = {
     },
   },
   ko: {
+    hiddenCompany: "고객사 비공개",
+    hiddenValue: "비공개",
+    maskedNote: "다른 팀의 거래는 고객 정보와 금액이 가려지며, 위 금액과 고객사 수에서 빠집니다.",
     logIn: "로그인",
     logOut: "로그아웃",
     sessionEnded: "로그인이 만료되었습니다. 다시 로그인하세요.",
@@ -187,6 +193,9 @@ const translations = {
     },
   },
   ja: {
+    hiddenCompany: "顧客非公開",
+    hiddenValue: "非公開",
+    maskedNote: "他チームの商談は顧客情報と金額が非表示になり、上の金額と顧客数に含まれません。",
     logIn: "ログイン",
     logOut: "ログアウト",
     sessionEnded: "セッションが終了しました。もう一度ログインしてください。",
@@ -412,12 +421,18 @@ function renderMetrics() {
     (sum, deal) => sum + (Number(deal.value) * Number(deal.probability)) / 100,
     0,
   );
-  const accounts = new Set(deals.map((deal) => deal.company)).size;
+  const accounts = new Set(deals.filter((deal) => !deal.masked).map((deal) => deal.company)).size;
 
+  document.querySelector("#maskedNote").hidden = !deals.some((deal) => deal.masked);
   document.querySelector("#totalDeals").textContent = deals.length;
   document.querySelector("#totalValue").textContent = formatCurrency(total);
   document.querySelector("#weightedValue").textContent = formatCurrency(weighted);
   document.querySelector("#activeAccounts").textContent = accounts;
+}
+
+// 서버는 볼 수 없는 거래의 고객사를 보내지 않는다.
+function companyName(deal) {
+  return deal.company || t("hiddenCompany");
 }
 
 function renderDealCard(deal) {
@@ -427,14 +442,15 @@ function renderDealCard(deal) {
   const currentIndex = stages.findIndex((stage) => stage.code === deal.stageCode);
   const closeDate = new Date(`${deal.closeDate}T00:00:00`);
 
-  card.querySelector(".deal-title").textContent = deal.company;
+  card.querySelector(".deal-title").textContent = companyName(deal);
   card.querySelector(".deal-meta").textContent =
-    `${deal.contact} - ${deal.owner} - ${formatDate(closeDate)}`;
+    [deal.contact, deal.owner, formatDate(closeDate)].filter(Boolean).join(" - ");
   card.querySelector(".deal-action").textContent = deal.nextAction;
   priority.textContent = t(`priorities.${deal.priorityCode}`);
   priority.classList.add(deal.priority);
-  card.querySelector(".value").textContent = formatCurrency(deal.value);
+  card.querySelector(".value").textContent = deal.masked ? t("hiddenValue") : formatCurrency(deal.value);
 
+  card.querySelector(".deal-main").disabled = deal.masked;
   card.querySelector(".deal-main").addEventListener("click", () => openDialog(deal.id));
 
   card.querySelectorAll(".move-button").forEach((button) => {
@@ -457,6 +473,7 @@ function renderDealCard(deal) {
 
   const fileButton = card.querySelector(".file-button");
   fileButton.textContent = t("files");
+  fileButton.disabled = deal.masked;
   fileButton.addEventListener("click", () => openFiles(deal));
 
   cardElement.dataset.id = deal.id;
