@@ -36,6 +36,21 @@ button {
   cursor: pointer;
 }
 
+/* 화면에는 보이지 않고 화면 낭독기만 읽는다. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 포커스를 옮겨 두기만 하는 제목이나 목록에는 테두리를 그리지 않는다. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .shell {
   width: min(1480px, calc(100vw - 32px));
   margin: 0 auto;

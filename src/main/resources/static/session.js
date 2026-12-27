@@ -86,10 +86,12 @@ passwordForm.addEventListener("submit", async (event) => {
     passwordForm.reset();
     startWork(user);
     accountMessage.textContent = t("passwordChanged");
+    restoreFocus(null, document.querySelector("h1"));
   } catch (error) {
     showPasswordError(error.message);
   } finally {
     button.disabled = false;
+    if (!passwordError.hidden) button.focus();
   }
 });
 
@@ -100,6 +102,7 @@ leavePasswordButton.addEventListener("click", () => {
   } else {
     passwordForm.reset();
     startWork(currentUser);
+    document.querySelector("#changePasswordButton").focus();
   }
 });
 
@@ -115,6 +118,7 @@ loginForm.addEventListener("submit", async (event) => {
     });
     loginForm.reset();
     startWork(user);
+    restoreFocus(null, document.querySelector("h1"));
   } catch (error) {
     showLogin(error.message);
   } finally {

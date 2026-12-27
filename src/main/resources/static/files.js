@@ -56,6 +56,7 @@ async function runFileAction(button, action) {
     fileError.hidden = false;
   } finally {
     if (button) button.disabled = false;
+    restoreFocus(button, document.querySelector("#fileDialogTitle"));
   }
 }
 

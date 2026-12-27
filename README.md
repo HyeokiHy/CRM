@@ -84,6 +84,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | 견적 작성·주문 권한, 제품군 팀 승인, 금액별 직급 승인 | REST API / UI E2E | 권한 없는 견적과 주문 |
 | 테스트 승인 키 (추측, 다른 견적·제품군, 재발급 전 키 거부) | REST API / UI E2E | 승인 없는 주문 |
 | 변경 이력의 기록, 열람 범위, 수정 불가 | REST API / UI E2E | 누가 바꿨는지 확인 불가, 이력으로 다른 팀 정보 노출 |
+| 화면별 WCAG 자동 검사(PC, 모바일), 키보드 조작, 화면 낭독기 안내 | UI E2E (axe-core) | 마우스 없이 쓸 수 없는 화면, 읽을 수 없는 글자 |
 | 첨부 파일 형식·크기·권한 | REST API / UI E2E | 위험한 파일 저장, 권한 없는 변경 |
 | 비밀번호 변경·초기화, 고객 정보와 금액 가리기 | REST API / UI E2E | 계정 탈취, 다른 팀의 고객 정보 노출 |
 | 고객사별 정보와 이력, 이름 변경과 합치기, 다른 팀 고객사 숨김 | REST API / UI E2E | 재주문 판단 오류, 고객 정보 노출 |
@@ -276,7 +277,7 @@ Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있�
 | --- | --- |
 | Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, Spring Security, HTML/CSS/JavaScript |
 | Database | H2 (기본 로컬/CI), PostgreSQL 16 (Docker Compose/CI, `postgres` profile) |
-| Test Automation | Python 3.13, pytest, Playwright, Allure Report |
+| Test Automation | Python 3.13, pytest, Playwright, axe-core, Allure Report |
 | Infrastructure | Docker, Docker Compose, GitHub Actions, GitHub Pages |
 
 ## 기존 로컬 실행 방식
@@ -311,7 +312,8 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 - 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
 - 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
-- 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사, 변경 이력의 기능 검증이며 성능과 접근성 테스트는 포함하지 않습니다.
+- 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사, 변경 이력의 기능 검증과 접근성 검사이며 성능 테스트는 포함하지 않습니다.
+- 접근성은 axe-core 자동 검사와 키보드 조작, 포커스, 안내 문구를 테스트로 확인합니다. 실제 화면 낭독기를 사용하는 사람의 평가를 대신하지 않으며, WCAG 준수를 인증받은 것은 아닙니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.
 
 ## License

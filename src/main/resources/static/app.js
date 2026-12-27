@@ -82,6 +82,10 @@ const translations = {
     saveDealError: "Could not save deal. Check the server and input values.",
     deleteDealError: "Could not delete deal.",
     moveDealError: "Could not move deal.",
+    dealMoved: (company, stage) => `${company} moved to ${stage}.`,
+    dealSaved: (company) => `${company} saved.`,
+    dealDeleted: "Deal deleted.",
+    dealsShown: (count) => `${count} deals shown`,
     stageHint: "To change the stage, use Prev or Next on the board.",
     newDealStageHint: "Start at Access only for a repeat order from an existing customer, or if you are a PM or above.",
     stages: {
@@ -162,6 +166,10 @@ const translations = {
     saveDealError: "거래를 저장하지 못했습니다. 서버와 입력값을 확인하세요.",
     deleteDealError: "거래를 삭제하지 못했습니다.",
     moveDealError: "거래 단계를 이동하지 못했습니다.",
+    dealMoved: (company, stage) => `${company} 거래를 ${stage} 단계로 옮겼습니다.`,
+    dealSaved: (company) => `${company} 거래를 저장했습니다.`,
+    dealDeleted: "거래를 삭제했습니다.",
+    dealsShown: (count) => `거래 ${count}건 표시`,
     stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
     newDealStageHint: "접근 단계는 기존 고객의 재주문이거나 PM 이상일 때만 선택할 수 있습니다.",
     stages: {
@@ -242,6 +250,10 @@ const translations = {
     saveDealError: "案件を保存できませんでした。サーバーと入力内容を確認してください。",
     deleteDealError: "案件を削除できませんでした。",
     moveDealError: "案件のステージを移動できませんでした。",
+    dealMoved: (company, stage) => `${company} の商談を ${stage} に移動しました。`,
+    dealSaved: (company) => `${company} の商談を保存しました。`,
+    dealDeleted: "商談を削除しました。",
+    dealsShown: (count) => `商談 ${count}件を表示`,
     stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
     newDealStageHint: "アクセスから始められるのは、既存顧客の再注文、またはPM以上の場合だけです。",
     stages: {
@@ -387,9 +399,43 @@ function setupOptions() {
   });
 }
 
+// 화면 낭독기가 읽을 안내. 보드가 바뀌어도 포커스는 그대로라서 따로 알려야 한다.
+function announce(message) {
+  document.querySelector("#boardStatus").textContent = message;
+}
+
+// 버튼을 막거나, 다시 그리거나, 화면을 바꿔서 포커스가 사라지면 누르던 버튼으로, 버튼이 없어졌으면 fallback으로 돌려놓는다.
+function restoreFocus(button, fallback) {
+  const focused = document.activeElement;
+  if (focused && focused !== document.body && !focused.disabled && focused.checkVisibility()) return;
+  if (button?.isConnected && !button.disabled) {
+    button.focus({ preventScroll: true });
+  } else {
+    if (!fallback.hasAttribute("tabindex")) fallback.tabIndex = -1;
+    fallback.focus({ preventScroll: true });
+  }
+}
+
+// 카드를 다시 그린 뒤 같은 거래의 같은 버튼으로 포커스를 돌려놓는 함수를 만든다. 마우스로 눌렀으면 화면은 움직이지 않는다.
+function rememberCardFocus() {
+  const focused = document.activeElement;
+  if (!pipeline.contains(focused)) return () => {};
+  const id = focused.closest(".deal-card")?.dataset.id;
+  const index = [...(focused.closest(".deal-card")?.querySelectorAll("button") || [])].indexOf(focused);
+  const preventScroll = !focused.matches(":focus-visible");
+  return () => {
+    const card = [...pipeline.querySelectorAll(".deal-card")].find((item) => item.dataset.id === id);
+    const button = card?.querySelectorAll("button")[index];
+    const target = button?.disabled ? card.querySelector("button:enabled") : button;
+    if (target) target.focus({ preventScroll });
+    else restoreFocus(null, pipeline);
+  };
+}
+
 function render() {
   applyLanguage();
   renderMetrics();
+  const restoreCardFocus = rememberCardFocus();
   pipeline.innerHTML = "";
 
   stages.forEach((stage) => {
@@ -414,6 +460,7 @@ function render() {
     columnElement.dataset.stage = stage.name;
     pipeline.append(column);
   });
+  restoreCardFocus();
 }
 
 function renderMetrics() {
@@ -443,6 +490,7 @@ function renderDealCard(deal) {
   const currentIndex = stages.findIndex((stage) => stage.code === deal.stageCode);
   const closeDate = new Date(`${deal.closeDate}T00:00:00`);
 
+  cardElement.setAttribute("aria-label", companyName(deal));
   card.querySelector(".deal-title").textContent = companyName(deal);
   card.querySelector(".deal-meta").textContent =
     [deal.contact, deal.owner, formatDate(closeDate)].filter(Boolean).join(" - ");
@@ -488,11 +536,12 @@ function renderDealCard(deal) {
 }
 
 async function moveDeal(id, direction) {
-  await request(`/api/deals/${id}/move`, {
+  const moved = await request(`/api/deals/${id}/move`, {
     method: "PATCH",
     body: JSON.stringify({ direction }),
   });
   await loadDeals();
+  announce(t("dealMoved")(moved.company, t(`stages.${moved.stageCode}.name`)));
 }
 
 function showDialogError(error) {
@@ -564,6 +613,7 @@ async function handleSubmit(event) {
 
   closeDialog();
   await loadDeals();
+  announce(t("dealSaved")(payload.company));
 }
 
 async function deleteActiveDeal() {
@@ -573,6 +623,7 @@ async function deleteActiveDeal() {
   await request(`/api/deals/${id}`, { method: "DELETE" });
   closeDialog();
   await loadDeals();
+  announce(t("dealDeleted"));
 }
 
 function formatDate(date) {
@@ -668,15 +719,19 @@ deleteButton.addEventListener("click", () => {
     alert(error.message || t("deleteDealError"));
   });
 });
+function filterDeals() {
+  loadDeals().then(() => announce(t("dealsShown")(deals.length))).catch(showLoadError);
+}
+
 searchInput.addEventListener("input", (event) => {
   activeFilters.search = event.target.value;
-  loadDeals().catch(showLoadError);
+  filterDeals();
 });
 stageFilter.addEventListener("change", (event) => {
   activeFilters.stage = event.target.value;
-  loadDeals().catch(showLoadError);
+  filterDeals();
 });
 priorityFilter.addEventListener("change", (event) => {
   activeFilters.priority = event.target.value;
-  loadDeals().catch(showLoadError);
+  filterDeals();
 });

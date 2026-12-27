@@ -108,6 +108,7 @@ async function runQuoteAction(button, action) {
     quoteError.hidden = false;
   } finally {
     if (button) button.disabled = false;
+    restoreFocus(button, document.querySelector("#quoteDialogTitle"));
   }
 }
 

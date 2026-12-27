@@ -1,3 +1,4 @@
 pytest
 pytest-playwright
+axe-playwright-python
 allure-pytest
