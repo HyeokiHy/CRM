@@ -28,6 +28,8 @@ public class Deal {
     @Column(nullable = false, length = MAX_COMPANY_LENGTH)
     private String company;
 
+    private LocalDateTime companyChangedAt;
+
     @Column(nullable = false, length = 80)
     private String contact;
 
@@ -94,6 +96,15 @@ public class Deal {
     /** 같은 고객사인지 비교하는 값. 대소문자와 공백 차이는 무시한다. */
     public static String companyKey(String company) {
         return cleanCompany(company).toLowerCase(Locale.ROOT);
+    }
+
+    /** 이 회사의 Deal이 된 시각. 회사를 바꾼 적이 없으면 만든 시각이다. */
+    public LocalDateTime getCustomerSince() {
+        return companyChangedAt == null ? createdAt : companyChangedAt;
+    }
+
+    public void markCompanyChanged() {
+        companyChangedAt = LocalDateTime.now();
     }
 
     public String getCompany() {

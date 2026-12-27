@@ -644,6 +644,15 @@ textarea {
   padding-top: 10px;
 }
 
+.customer-details button {
+  align-self: end;
+}
+
+.customer-details .user-result {
+  grid-column: 1 / -1;
+}
+
+.customer-details p,
 .customer-deal p {
   margin: 0;
 }

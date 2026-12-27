@@ -83,6 +83,7 @@ public class DealService {
         return toResponse(dealRepository.save(deal));
     }
 
+    @Transactional
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
         Deal deal = getDeal(id);
         requireEditPermission(deal, userService.currentUser());
@@ -92,9 +93,15 @@ public class DealService {
                 "Stage can only be changed by moving the deal."
             );
         }
+        String previousCompany = deal.getCompany();
         dealMapper.updateEntity(deal, request);
         deal.setCompany(customerService.knownNameOf(request.getCompany(), id));
-        return toResponse(dealRepository.save(deal));
+        if (!Deal.companyKey(previousCompany).equals(Deal.companyKey(deal.getCompany()))) {
+            deal.markCompanyChanged();
+        }
+        dealRepository.save(deal);
+        customerService.removeUnusedDetails(previousCompany);
+        return toResponse(deal);
     }
 
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
@@ -249,6 +256,7 @@ public class DealService {
         }
         attachmentRepository.deleteByDealId(id);
         dealRepository.delete(deal);
+        customerService.removeUnusedDetails(deal.getCompany());
     }
 
     /** 이 사용자가 수정할 수 있는 Deal만 돌려준다. */
