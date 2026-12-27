@@ -22,6 +22,7 @@
               <option value="ja">日本語</option>
             </select>
           </label>
+          <button class="ghost work-only" id="customersButton" type="button" data-i18n="customers">Customers</button>
           <button class="ghost admin-only" id="usersButton" type="button" data-i18n="users">Users</button>
           <button class="ghost work-only" id="notificationsButton" type="button">
             <span data-i18n="notifications">Notifications</span>
@@ -133,8 +134,13 @@
         <div class="form-grid">
           <label>
             <span data-i18n="company">Company</span>
-            <input id="company" required maxlength="80" />
+            <select id="customerSelect" required></select>
           </label>
+          <label hidden>
+            <span data-i18n="newCustomerName">New customer name</span>
+            <input id="company" maxlength="80" aria-describedby="similarCustomers" />
+          </label>
+          <p class="form-hint" id="similarCustomers" role="status" hidden></p>
           <label>
             <span data-i18n="contact">Contact</span>
             <input id="contact" required maxlength="80" />
@@ -241,6 +247,17 @@
       </div>
     </dialog>
 
+    <dialog id="customerDialog" aria-labelledby="customerDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="customerDialogTitle" data-i18n="customers">Customers</h2>
+          <button class="icon-button" id="closeCustomerDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <p class="quote-error" id="customerError" role="alert" hidden></p>
+        <div id="customerList" class="quote-list"></div>
+      </div>
+    </dialog>
+
     <dialog id="fileDialog" aria-labelledby="fileDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -325,6 +342,7 @@
     <script src="notifications.js"></script>
     <script src="users.js"></script>
     <script src="files.js"></script>
+    <script src="customers.js"></script>
     <script src="session.js"></script>
   </body>
 </html>

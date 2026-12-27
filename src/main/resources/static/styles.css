@@ -623,6 +623,31 @@ textarea {
   }
 }
 
+.form-grid .form-hint {
+  grid-column: 1 / -1;
+}
+
+.customer-card summary {
+  cursor: pointer;
+}
+
+.customer-card summary .deal-meta {
+  display: block;
+}
+
+.customer-card > :not(summary) {
+  margin-top: 12px;
+}
+
+.customer-deal {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.customer-deal p {
+  margin: 0;
+}
+
 /* 다른 display 규칙보다 뒤에 두어 항상 숨긴다. */
 [hidden],
 [data-session="unknown"] :is(.login-only, .password-only, .work-only, .admin-only),
