@@ -63,6 +63,36 @@ def test_customer_dialog_shows_history_and_merges(
     expect(card).to_contain_text("Deals 2 · Orders 1 · Ordered $240")
 
 
+def test_pm_enters_details_and_sales_reads_them(
+    page: Page, crmBoardPage: CrmBoardPage, dealAt: Callable[..., int],
+) -> None:
+    """PM이 입력한 고객사 정보를 담당 영업사원이 볼 수 있다"""
+    deal = newDeal(owner="J. Kim")
+    dealAt(deal)
+    card = page.get_by_role("dialog").locator(".customer-card").filter(has_text=deal.company)
+
+    def openCustomer(username: str) -> None:
+        crmBoardPage.signInAs(username)
+        page.get_by_role("button", name="Customers", exact=True).click()
+        card.locator("summary").click()
+
+    openCustomer("J. Kim")
+    expect(card).to_contain_text("No customer details to show.")
+
+    openCustomer("D. Yoon")
+    card.get_by_label("Address").fill("110 Sejong-daero, Seoul")
+    card.get_by_label("Business number").fill("1234567890")
+    card.get_by_label("Main contact").fill("02-120")
+    card.get_by_role("button", name="Save details").click()
+    expect(card.get_by_role("status")).to_have_text("Details saved")
+
+    openCustomer("J. Kim")
+    expect(card).to_contain_text("Address: 110 Sejong-daero, Seoul")
+    expect(card).to_contain_text("Business number: 123-45-67890")
+    expect(card).to_contain_text("Main contact: 02-120")
+    expect(card.get_by_role("textbox")).to_have_count(0)
+
+
 def test_sales_cannot_rename_customer(page: Page, crmBoardPage: CrmBoardPage) -> None:
     """영업사원의 고객사 창에는 이름 변경이 없다"""
     crmBoardPage.signInAs("J. Kim")

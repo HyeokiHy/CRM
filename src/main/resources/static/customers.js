@@ -1,6 +1,12 @@
-// 고객사 목록과 거래·주문 이력, 새 거래에서 고객사를 고르는 칸. app.js와 quotes.js의 함수를 함께 쓴다.
+// 고객사 정보와 거래·주문 이력, 새 거래에서 고객사를 고르는 칸. app.js와 quotes.js의 함수를 함께 쓴다.
 const customerTranslations = {
   en: {
+    address: "Address",
+    businessNumber: "Business number",
+    mainContact: "Main contact",
+    saveDetails: "Save details",
+    detailsSaved: "Details saved",
+    noDetails: "No customer details to show. A PM or above can add them.",
     customers: "Customers",
     chooseCustomer: "Choose a customer",
     newCustomer: "+ New customer",
@@ -14,6 +20,12 @@ const customerTranslations = {
     confirmMerge: (name, target) => `${target} already exists. Merge all deals of ${name} into it? This cannot be undone.`,
   },
   ko: {
+    address: "주소",
+    businessNumber: "사업자번호",
+    mainContact: "대표 연락처",
+    saveDetails: "정보 저장",
+    detailsSaved: "저장했습니다",
+    noDetails: "표시할 고객사 정보가 없습니다. PM 이상이 입력할 수 있습니다.",
     customers: "고객사",
     chooseCustomer: "고객사를 고르세요",
     newCustomer: "+ 새 고객사",
@@ -27,6 +39,12 @@ const customerTranslations = {
     confirmMerge: (name, target) => `${target}이(가) 이미 있습니다. ${name}의 거래를 모두 합칠까요? 되돌릴 수 없습니다.`,
   },
   ja: {
+    address: "住所",
+    businessNumber: "事業者番号",
+    mainContact: "代表連絡先",
+    saveDetails: "情報を保存",
+    detailsSaved: "保存しました",
+    noDetails: "表示できる顧客情報がありません。PM以上が入力できます。",
     customers: "顧客",
     chooseCustomer: "顧客を選択",
     newCustomer: "+ 新しい顧客",
@@ -119,7 +137,11 @@ function renderCustomer(customer) {
     make("span", "deal-meta", t("customerSummary")(customer.deals.length, orderCount, formatCurrency(customer.orderTotal))));
   card.append(summary);
 
-  if (currentUser.role === "ADMIN" || currentUser.jobLevel !== "SALES") card.append(renderRename(customer));
+  if (currentUser.role === "ADMIN" || currentUser.jobLevel !== "SALES") {
+    card.append(renderRename(customer), renderDetailsForm(customer));
+  } else {
+    card.append(renderDetails(customer.details));
+  }
   customer.deals.forEach((deal) => {
     const row = make("div", "customer-deal");
     row.append(make("p", "", [
@@ -131,6 +153,50 @@ function renderCustomer(customer) {
     card.append(row);
   });
   return card;
+}
+
+const detailFields = [["address", "address", 200], ["businessNumber", "businessNumber", 12], ["contact", "mainContact", 80]];
+
+function renderDetails(details) {
+  const lines = detailFields.filter(([field]) => details?.[field])
+    .map(([field, label]) => make("p", "", `${t(label)}: ${details[field]}`));
+  const box = make("div", "customer-details");
+  box.append(...(lines.length ? lines : [make("p", "deal-meta", t("noDetails"))]));
+  return box;
+}
+
+function renderDetailsForm(customer) {
+  const form = make("form", "customer-details form-grid");
+  detailFields.forEach(([field, label, maxLength]) => {
+    const input = make("input");
+    input.name = field;
+    input.maxLength = maxLength;
+    input.value = customer.details?.[field] || "";
+    if (field === "businessNumber") {
+      input.pattern = "\\d{3}-?\\d{2}-?\\d{5}";
+      input.placeholder = "123-45-67890";
+      input.title = "123-45-67890";
+    }
+    const wrapper = make("label");
+    wrapper.append(make("span", "", t(label)), input);
+    form.append(wrapper);
+  });
+  const button = make("button", "ghost", t("saveDetails"));
+  const result = make("p", "user-result");
+  result.setAttribute("role", "status");
+  form.append(button, result);
+  form.addEventListener("input", () => { result.textContent = ""; });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runCustomerAction(async () => {
+      await request("/api/customers/details", {
+        method: "PUT",
+        body: JSON.stringify({ name: customer.name, ...Object.fromEntries(new FormData(form)) }),
+      });
+      result.textContent = t("detailsSaved");
+    });
+  });
+  return form;
 }
 
 function renderRename(customer) {
