@@ -298,7 +298,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 - 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
 - 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
-- 현재 자동화 범위는 주요 Stage Rule과 Deal CRUD 중심이며 성능과 접근성 테스트는 포함하지 않습니다.
+- 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사의 기능 검증이며 성능과 접근성 테스트는 포함하지 않습니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.
 
 ## License
