@@ -1,5 +1,7 @@
 package com.example.b2bcrm.deal.mapper;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
@@ -48,6 +50,23 @@ public class DealMapper {
             deal.getUpdatedAt(),
             !visible
         );
+    }
+
+    /** 변경 이력에 남기는 값. 언어에 따라 달라지지 않도록 코드와 숫자로 남긴다. */
+    public Map<String, String> toHistoryValues(Deal deal) {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("company", deal.getCompany());
+        values.put("contact", deal.getContact());
+        values.put("owner", deal.getOwner());
+        values.put("stage", deal.getStage().name());
+        values.put("value", deal.getValue().stripTrailingZeros().toPlainString());
+        values.put("probability", String.valueOf(deal.getProbability()));
+        values.put("priority", deal.getPriority().name());
+        values.put("closeDate", deal.getCloseDate().toString());
+        values.put("nextAction", deal.getNextAction());
+        values.put("opportunityLocation", deal.getOpportunityLocation());
+        values.put("expectedItems", deal.getExpectedItems());
+        return values;
     }
 
     private void applyCreateRequest(Deal deal, DealCreateRequest request) {

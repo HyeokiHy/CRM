@@ -2,6 +2,7 @@ package com.example.b2bcrm.customer;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -14,6 +15,8 @@ import com.example.b2bcrm.customer.dto.CustomerResponse;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.deal.DealRepository;
 import com.example.b2bcrm.deal.DealVisibility;
+import com.example.b2bcrm.history.ChangeAction;
+import com.example.b2bcrm.history.ChangeRecorder;
 import com.example.b2bcrm.quote.SalesOrder;
 import com.example.b2bcrm.quote.SalesOrderRepository;
 import com.example.b2bcrm.user.AppUser;
@@ -36,19 +39,22 @@ public class CustomerService {
     private final CustomerDetailsRepository detailsRepository;
     private final DealVisibility dealVisibility;
     private final UserService userService;
+    private final ChangeRecorder changeRecorder;
 
     public CustomerService(
         DealRepository dealRepository,
         SalesOrderRepository orderRepository,
         CustomerDetailsRepository detailsRepository,
         DealVisibility dealVisibility,
-        UserService userService
+        UserService userService,
+        ChangeRecorder changeRecorder
     ) {
         this.dealRepository = dealRepository;
         this.orderRepository = orderRepository;
         this.detailsRepository = detailsRepository;
         this.dealVisibility = dealVisibility;
         this.userService = userService;
+        this.changeRecorder = changeRecorder;
     }
 
     @Transactional(readOnly = true)
@@ -115,20 +121,38 @@ public class CustomerService {
     @Transactional
     public void saveDetails(CustomerDetailsRequest request) {
         requireManagePermission(userService.currentUser());
-        requireDealsOf(request.name());
+        String company = firstDealOf(requireDealsOf(request.name())).getCompany();
         String digits = blankToNull(request.businessNumber()) == null ? null : request.businessNumber().replaceAll("\\D", "");
-        detailsRepository.save(new CustomerDetails(
-            Deal.companyKey(request.name()),
+        String key = Deal.companyKey(request.name());
+        Map<String, String> before = historyValuesOf(detailsRepository.findById(key).orElse(null));
+        CustomerDetails saved = detailsRepository.save(new CustomerDetails(
+            key,
             blankToNull(request.address()),
             digits == null ? null : digits.replaceFirst("(\\d{3})(\\d{2})(\\d{5})", "$1-$2-$3"),
             blankToNull(request.contact())));
+        changeRecorder.recordChange(
+            ChangeAction.CUSTOMER_DETAILS_CHANGED, null, company, before, historyValuesOf(saved));
+    }
+
+    private Map<String, String> historyValuesOf(CustomerDetails details) {
+        Map<String, String> values = new LinkedHashMap<>();
+        if (details != null) {
+            values.put("address", details.getAddress());
+            values.put("businessNumber", details.getBusinessNumber());
+            values.put("mainContact", details.getContact());
+        }
+        return values;
     }
 
     /** Deal을 지우거나 회사를 바꿔 고객사가 없어지면 정보도 지운다. 나중에 같은 이름을 쓰는 다른 팀에게 보이지 않게 한다. */
     @Transactional
     public void removeUnusedDetails(String company) {
         if (dealsOf(company).findAny().isEmpty()) {
-            detailsRepository.deleteById(Deal.companyKey(company));
+            detailsRepository.findById(Deal.companyKey(company)).ifPresent(details -> {
+                detailsRepository.delete(details);
+                changeRecorder.recordChange(
+                    ChangeAction.CUSTOMER_DETAILS_CHANGED, null, company, historyValuesOf(details), Map.of());
+            });
         }
     }
 
@@ -152,19 +176,33 @@ public class CustomerService {
         String company = isSameCompany(deals.get(0), request.newName())
             ? Deal.cleanCompany(request.newName())
             : knownNameOf(request.newName(), null);
-        deals.forEach(deal -> deal.setCompany(company));
-        moveDetails(Deal.companyKey(request.name()), Deal.companyKey(company));
+        String previous = firstDealOf(deals).getCompany();
+        deals.forEach(deal -> {
+            changeRecorder.recordChange(
+                ChangeAction.CUSTOMER_RENAMED, deal.getId(), company,
+                Map.of("company", deal.getCompany()), Map.of("company", company));
+            deal.setCompany(company);
+        });
+        moveDetails(previous, company);
     }
 
-    private void moveDetails(String oldKey, String newKey) {
+    /** 합칠 때는 버려지는 값도 나중에 찾을 수 있도록 두 고객사의 정보가 바뀐 내용을 모두 남긴다. */
+    private void moveDetails(String oldName, String newName) {
+        String oldKey = Deal.companyKey(oldName);
+        String newKey = Deal.companyKey(newName);
         if (oldKey.equals(newKey)) {
             return;
         }
         detailsRepository.findById(oldKey).ifPresent(old -> {
             CustomerDetails target = detailsRepository.findById(newKey)
                 .orElseGet(() -> new CustomerDetails(newKey, null, null, null));
-            detailsRepository.save(target.filledWith(old));
+            Map<String, String> before = historyValuesOf(target);
+            CustomerDetails merged = detailsRepository.save(target.filledWith(old));
             detailsRepository.delete(old);
+            changeRecorder.recordChange(
+                ChangeAction.CUSTOMER_DETAILS_CHANGED, null, oldName, historyValuesOf(old), Map.of());
+            changeRecorder.recordChange(
+                ChangeAction.CUSTOMER_DETAILS_CHANGED, null, newName, before, historyValuesOf(merged));
         });
     }
 

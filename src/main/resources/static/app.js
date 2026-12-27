@@ -478,6 +478,11 @@ function renderDealCard(deal) {
   fileButton.disabled = deal.masked;
   fileButton.addEventListener("click", () => openFiles(deal));
 
+  const historyButton = card.querySelector(".history-button");
+  historyButton.textContent = t("history");
+  historyButton.disabled = deal.masked;
+  historyButton.addEventListener("click", () => openHistory(deal));
+
   cardElement.dataset.id = deal.id;
   return card;
 }

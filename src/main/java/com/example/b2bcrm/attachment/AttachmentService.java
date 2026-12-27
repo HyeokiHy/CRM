@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.util.List;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.deal.DealService;
+import com.example.b2bcrm.history.ChangeAction;
+import com.example.b2bcrm.history.ChangeRecorder;
+import com.example.b2bcrm.history.FieldChange;
 import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.UserService;
 import org.springframework.http.HttpStatus;
@@ -19,15 +22,18 @@ public class AttachmentService {
     private final AttachmentRepository attachmentRepository;
     private final DealService dealService;
     private final UserService userService;
+    private final ChangeRecorder changeRecorder;
 
     public AttachmentService(
         AttachmentRepository attachmentRepository,
         DealService dealService,
-        UserService userService
+        UserService userService,
+        ChangeRecorder changeRecorder
     ) {
         this.attachmentRepository = attachmentRepository;
         this.dealService = dealService;
         this.userService = userService;
+        this.changeRecorder = changeRecorder;
     }
 
     public List<AttachmentResponse> findAttachments(Long dealId) {
@@ -35,14 +41,17 @@ public class AttachmentService {
         return attachmentRepository.findSummaries(dealId);
     }
 
+    @Transactional
     public AttachmentResponse upload(Long dealId, MultipartFile file) throws IOException {
         AppUser actor = userService.currentUser();
         Deal deal = dealService.getEditableDeal(dealId, actor);
         String fileName = cleanName(file.getOriginalFilename());
         byte[] content = file.getBytes();
         requireAllowed(fileName, content);
-        return AttachmentResponse.from(
-            attachmentRepository.save(new Attachment(deal, fileName, content, actor.getUsername())));
+        Attachment attachment = attachmentRepository.save(new Attachment(deal, fileName, content, actor.getUsername()));
+        changeRecorder.recordEvent(
+            ChangeAction.FILE_UPLOADED, dealId, deal.getCompany(), FieldChange.of("fileName", fileName));
+        return AttachmentResponse.from(attachment);
     }
 
     @Transactional(readOnly = true)
@@ -56,8 +65,10 @@ public class AttachmentService {
     public void delete(Long id) {
         AppUser actor = userService.currentUser();
         Attachment attachment = getAttachment(id);
-        dealService.getEditableDeal(attachment.getDeal().getId(), actor);
+        Deal deal = dealService.getEditableDeal(attachment.getDeal().getId(), actor);
         attachmentRepository.delete(attachment);
+        changeRecorder.recordEvent(
+            ChangeAction.FILE_DELETED, deal.getId(), deal.getCompany(), FieldChange.of("fileName", attachment.getFileName()));
     }
 
     /** 브라우저가 보낸 경로와 줄바꿈 같은 제어 문자를 뺀다. */

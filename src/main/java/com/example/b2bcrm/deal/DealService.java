@@ -3,6 +3,7 @@ package com.example.b2bcrm.deal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -14,6 +15,8 @@ import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
 import com.example.b2bcrm.deal.mapper.DealMapper;
+import com.example.b2bcrm.history.ChangeAction;
+import com.example.b2bcrm.history.ChangeRecorder;
 import com.example.b2bcrm.quote.QuoteRepository;
 import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.JobLevel;
@@ -33,6 +36,7 @@ public class DealService {
     private final QuoteRepository quoteRepository;
     private final CustomerService customerService;
     private final AttachmentRepository attachmentRepository;
+    private final ChangeRecorder changeRecorder;
 
     public DealService(
         DealRepository dealRepository,
@@ -41,7 +45,8 @@ public class DealService {
         DealVisibility dealVisibility,
         QuoteRepository quoteRepository,
         CustomerService customerService,
-        AttachmentRepository attachmentRepository
+        AttachmentRepository attachmentRepository,
+        ChangeRecorder changeRecorder
     ) {
         this.dealRepository = dealRepository;
         this.userService = userService;
@@ -50,6 +55,7 @@ public class DealService {
         this.quoteRepository = quoteRepository;
         this.customerService = customerService;
         this.attachmentRepository = attachmentRepository;
+        this.changeRecorder = changeRecorder;
     }
 
     public List<DealResponse> findDeals(String search, String stage, String priority) {
@@ -72,6 +78,7 @@ public class DealService {
         return toResponse(getDeal(id));
     }
 
+    @Transactional
     public DealResponse createDeal(DealCreateRequest request) {
         requireCreatableStage(request.getStage());
         Deal deal = dealMapper.toEntity(request);
@@ -80,7 +87,10 @@ public class DealService {
             requireAccessStart(deal, userService.currentUser());
             requireCustomerAndBudget(deal);
         }
-        return toResponse(dealRepository.save(deal));
+        dealRepository.save(deal);
+        changeRecorder.recordChange(
+            ChangeAction.DEAL_CREATED, deal.getId(), deal.getCompany(), Map.of(), dealMapper.toHistoryValues(deal));
+        return toResponse(deal);
     }
 
     @Transactional
@@ -94,16 +104,20 @@ public class DealService {
             );
         }
         String previousCompany = deal.getCompany();
+        Map<String, String> before = dealMapper.toHistoryValues(deal);
         dealMapper.updateEntity(deal, request);
         deal.setCompany(customerService.knownNameOf(request.getCompany(), id));
         if (!Deal.companyKey(previousCompany).equals(Deal.companyKey(deal.getCompany()))) {
             deal.markCompanyChanged();
         }
         dealRepository.save(deal);
+        changeRecorder.recordChange(
+            ChangeAction.DEAL_UPDATED, id, deal.getCompany(), before, dealMapper.toHistoryValues(deal));
         customerService.removeUnusedDetails(previousCompany);
         return toResponse(deal);
     }
 
+    @Transactional
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
         Deal deal = getDeal(id);
         AppUser actor = userService.currentUser();
@@ -122,9 +136,13 @@ public class DealService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Direction must be next or back.");
         }
 
+        Map<String, String> before = dealMapper.toHistoryValues(deal);
         deal.setStage(nextStage);
         deal.setProbability(nextStage.getDefaultProbability());
-        return toResponse(dealRepository.save(deal));
+        dealRepository.saveAndFlush(deal);
+        changeRecorder.recordChange(
+            ChangeAction.DEAL_MOVED, id, deal.getCompany(), before, dealMapper.toHistoryValues(deal));
+        return toResponse(deal);
     }
 
     private DealResponse toResponse(Deal deal) {
@@ -256,6 +274,8 @@ public class DealService {
         }
         attachmentRepository.deleteByDealId(id);
         dealRepository.delete(deal);
+        changeRecorder.recordChange(
+            ChangeAction.DEAL_DELETED, id, deal.getCompany(), dealMapper.toHistoryValues(deal), Map.of());
         customerService.removeUnusedDetails(deal.getCompany());
     }
 
