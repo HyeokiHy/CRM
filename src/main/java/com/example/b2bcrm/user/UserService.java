@@ -1,8 +1,12 @@
 package com.example.b2bcrm.user;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import com.example.b2bcrm.history.ChangeAction;
+import com.example.b2bcrm.history.ChangeRecorder;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.user.dto.PasswordChangeRequest;
 import com.example.b2bcrm.user.dto.TemporaryPasswordResponse;
@@ -13,6 +17,7 @@ import com.example.b2bcrm.user.mapper.UserMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -22,19 +27,23 @@ public class UserService {
     private final UserMapper userMapper;
     private final PasswordHasher passwordHasher;
     private final LoginAttempts loginAttempts;
+    private final ChangeRecorder changeRecorder;
 
     public UserService(
         AppUserRepository userRepository,
         UserMapper userMapper,
         PasswordHasher passwordHasher,
-        LoginAttempts loginAttempts
+        LoginAttempts loginAttempts,
+        ChangeRecorder changeRecorder
     ) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordHasher = passwordHasher;
         this.loginAttempts = loginAttempts;
+        this.changeRecorder = changeRecorder;
     }
 
+    @Transactional
     public UserResponse createUser(UserCreateRequest request) {
         requireUserAdmin();
         String username = request.getUsername().trim();
@@ -44,7 +53,10 @@ public class UserService {
 
         AppUser user = userMapper.toEntity(request);
         user.changePassword(passwordHasher.hash(request.getPassword()), true);
-        return userMapper.toResponse(userRepository.save(user));
+        userRepository.save(user);
+        changeRecorder.recordChange(
+            ChangeAction.USER_CREATED, null, user.getUsername(), Map.of(), assignmentOf(user));
+        return userMapper.toResponse(user);
     }
 
     public List<UserResponse> findUsers() {
@@ -52,14 +64,27 @@ public class UserService {
         return userRepository.findAllByOrderByUsername().stream().map(userMapper::toResponse).toList();
     }
 
+    @Transactional
     public UserResponse assignUser(Long id, UserAssignRequest request) {
         requireUserAdmin();
         AppUser user = getUser(id);
+        Map<String, String> before = assignmentOf(user);
         user.assign(request.jobLevel(), request.team());
-        return userMapper.toResponse(userRepository.save(user));
+        userRepository.save(user);
+        changeRecorder.recordChange(
+            ChangeAction.USER_ASSIGNED, null, user.getUsername(), before, assignmentOf(user));
+        return userMapper.toResponse(user);
+    }
+
+    private Map<String, String> assignmentOf(AppUser user) {
+        Map<String, String> assignment = new LinkedHashMap<>();
+        assignment.put("jobLevel", user.getJobLevel().name());
+        assignment.put("team", user.getTeam() == null ? null : user.getTeam().name());
+        return assignment;
     }
 
     /** 임시 비밀번호로 바꾸고 잠금을 푼다. 그 사용자가 열어 둔 세션은 모두 끝난다. */
+    @Transactional
     public TemporaryPasswordResponse resetPassword(Long id) {
         requireUserAdmin();
         AppUser user = getUser(id);
@@ -69,11 +94,13 @@ public class UserService {
         String temporaryPassword = passwordHasher.newTemporaryPassword();
         user.changePassword(passwordHasher.hash(temporaryPassword), true);
         userRepository.save(user);
+        changeRecorder.recordEvent(ChangeAction.PASSWORD_RESET, null, user.getUsername());
         loginAttempts.reset(id);
         return new TemporaryPasswordResponse(temporaryPassword);
     }
 
     /** 열려 있는 화면을 남이 써도 현재 비밀번호를 모르면 바꿀 수 없다. 틀린 횟수는 로그인 실패와 함께 센다. */
+    @Transactional
     public AppUser changePassword(PasswordChangeRequest request) {
         AppUser user = currentUser();
         if (!matchesPassword(user, request.currentPassword())) {
@@ -83,6 +110,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a password different from the current one.");
         }
         user.changePassword(passwordHasher.hash(request.newPassword()), false);
+        changeRecorder.recordEvent(ChangeAction.PASSWORD_CHANGED, null, user.getUsername());
         return userRepository.save(user);
     }
 

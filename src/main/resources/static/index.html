@@ -23,6 +23,7 @@
             </select>
           </label>
           <button class="ghost work-only" id="customersButton" type="button" data-i18n="customers">Customers</button>
+          <button class="ghost work-only" id="historyButton" type="button" data-i18n="changeHistory">Change history</button>
           <button class="ghost admin-only" id="usersButton" type="button" data-i18n="users">Users</button>
           <button class="ghost work-only" id="notificationsButton" type="button">
             <span data-i18n="notifications">Notifications</span>
@@ -258,6 +259,18 @@
       </div>
     </dialog>
 
+    <dialog id="historyDialog" aria-labelledby="historyDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="historyDialogTitle"></h2>
+          <button class="icon-button" id="closeHistoryDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <p class="quote-error" id="historyError" role="alert" hidden></p>
+        <div id="historyList" class="quote-list"></div>
+        <button class="ghost" id="moreHistoryButton" type="button" data-i18n="loadMore" hidden>Load more</button>
+      </div>
+    </dialog>
+
     <dialog id="fileDialog" aria-labelledby="fileDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -333,6 +346,7 @@
         <div class="move-row">
           <button class="ghost quote-button" type="button"></button>
           <button class="ghost file-button" type="button"></button>
+          <button class="ghost history-button" type="button"></button>
         </div>
       </article>
     </template>
@@ -343,6 +357,7 @@
     <script src="users.js"></script>
     <script src="files.js"></script>
     <script src="customers.js"></script>
+    <script src="history.js"></script>
     <script src="session.js"></script>
   </body>
 </html>

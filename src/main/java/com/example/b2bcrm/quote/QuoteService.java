@@ -8,6 +8,9 @@ import java.util.function.Predicate;
 import com.example.b2bcrm.deal.Deal;
 import com.example.b2bcrm.deal.DealRepository;
 import com.example.b2bcrm.deal.DealVisibility;
+import com.example.b2bcrm.history.ChangeAction;
+import com.example.b2bcrm.history.ChangeRecorder;
+import com.example.b2bcrm.history.FieldChange;
 import com.example.b2bcrm.product.Product;
 import com.example.b2bcrm.product.ProductFamily;
 import com.example.b2bcrm.product.ProductRepository;
@@ -39,6 +42,7 @@ public class QuoteService {
     private final DealVisibility dealVisibility;
     private final AmountApprovalPolicy amountApprovalPolicy;
     private final ApplicationEventPublisher events;
+    private final ChangeRecorder changeRecorder;
     private final boolean testApprovalEnabled;
 
     public QuoteService(
@@ -50,6 +54,7 @@ public class QuoteService {
         DealVisibility dealVisibility,
         AmountApprovalPolicy amountApprovalPolicy,
         ApplicationEventPublisher events,
+        ChangeRecorder changeRecorder,
         @Value("${crm.quote.test-approval-enabled:false}") boolean testApprovalEnabled
     ) {
         this.quoteRepository = quoteRepository;
@@ -60,6 +65,7 @@ public class QuoteService {
         this.dealVisibility = dealVisibility;
         this.amountApprovalPolicy = amountApprovalPolicy;
         this.events = events;
+        this.changeRecorder = changeRecorder;
         this.testApprovalEnabled = testApprovalEnabled;
     }
 
@@ -94,7 +100,9 @@ public class QuoteService {
         List<QuoteLine> lines = quantitiesByProduct(request).entrySet().stream()
             .map(entry -> new QuoteLine(getProduct(entry.getKey()), entry.getValue()))
             .toList();
-        return toResponse(quoteRepository.save(new Quote(deal, lines, amountApprovalPolicy)), actor);
+        Quote quote = quoteRepository.save(new Quote(deal, lines, amountApprovalPolicy));
+        record(ChangeAction.QUOTE_CREATED, quote, total(quote));
+        return toResponse(quote, actor);
     }
 
     /** 개발환경용: 담당 팀을 대신해 승인 키를 발급한다. 다시 발급하면 이전 키는 쓸 수 없다. */
@@ -118,6 +126,10 @@ public class QuoteService {
             requireTestKey(approval, request.key().trim());
         }
         approval.approve(actor.getUsername());
+        record(
+            request.key() == null ? ChangeAction.QUOTE_APPROVED : ChangeAction.QUOTE_APPROVED_WITH_TEST_KEY,
+            quote,
+            FieldChange.of("family", request.family()));
         return toResponse(quote, actor);
     }
 
@@ -127,6 +139,7 @@ public class QuoteService {
         Quote quote = getQuoteForUpdate(id);
         requireAmountApprover(quote, actor);
         quote.approveAmount(actor.getUsername());
+        record(ChangeAction.QUOTE_AMOUNT_APPROVED, quote, total(quote));
         return toResponse(quote, actor);
     }
 
@@ -137,9 +150,20 @@ public class QuoteService {
         requireSalesPermission(quote.getDeal(), actor);
         requireOrderable(quote);
         SalesOrder order = orderRepository.save(new SalesOrder(quote));
+        record(ChangeAction.ORDER_PLACED, quote, FieldChange.of("order", order.getOrderNumber()));
         events.publishEvent(new OrderPlacedEvent(
             order.getOrderNumber(), quote.getDeal().getCompany(), quote.getDeal().getOwner(), order.getTotal()));
         return toResponse(quote, actor);
+    }
+
+    private void record(ChangeAction action, Quote quote, FieldChange detail) {
+        Deal deal = quote.getDeal();
+        changeRecorder.recordEvent(
+            action, deal.getId(), deal.getCompany(), FieldChange.of("quote", quote.getId()), detail);
+    }
+
+    private FieldChange total(Quote quote) {
+        return FieldChange.of("total", quote.getTotal().toPlainString());
     }
 
     /** 제품군을 승인하는 팀은 다른 팀의 Deal이라도 무엇을 승인하는지 알아야 하므로 견적 내용을 본다. */

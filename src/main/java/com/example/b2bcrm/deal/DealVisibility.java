@@ -20,8 +20,12 @@ public class DealVisibility {
         this.userService = userService;
     }
 
+    public boolean seesEverything(AppUser viewer) {
+        return userService.isAdmin(viewer) || viewer.getJobLevel().isAtLeast(JobLevel.PM);
+    }
+
     public Predicate<Deal> visibleTo(AppUser viewer) {
-        if (userService.isAdmin(viewer) || viewer.getJobLevel().isAtLeast(JobLevel.PM)) {
+        if (seesEverything(viewer)) {
             return deal -> true;
         }
         List<String> owners = userService.usernamesInTeamOf(viewer);

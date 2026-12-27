@@ -352,7 +352,8 @@ textarea:focus {
 }
 
 .move-button:disabled,
-.file-button:disabled {
+.file-button:disabled,
+.history-button:disabled {
   cursor: not-allowed;
   opacity: 0.38;
 }
@@ -416,9 +417,11 @@ textarea {
 }
 
 .quote-button,
-.file-button {
+.file-button,
+.history-button {
   flex: 1;
   min-height: 34px;
+  padding: 0 4px;
   font-size: 0.82rem;
 }
 
@@ -655,6 +658,22 @@ textarea {
 .customer-details p,
 .customer-deal p {
   margin: 0;
+}
+
+.history-card {
+  gap: 6px;
+}
+
+.history-card :is(p, ul) {
+  margin: 0;
+}
+
+.history-card ul {
+  padding-left: 18px;
+}
+
+.history-card li {
+  overflow-wrap: anywhere;
 }
 
 /* 다른 display 규칙보다 뒤에 두어 항상 숨긴다. */

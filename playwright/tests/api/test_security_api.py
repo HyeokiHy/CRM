@@ -100,7 +100,7 @@ def test_parallel_guesses_cannot_exceed_limit(baseUrl: str, account: dict[str, s
         ("GET", "/api/deals/1/attachments"), ("POST", "/api/deals/1/attachments"),
         ("GET", "/api/attachments/1/download"), ("DELETE", "/api/attachments/1"),
         ("GET", "/api/users"), ("POST", "/api/users"), ("PATCH", "/api/users/1/assignment"),
-        ("GET", "/api/customers"), ("PATCH", "/api/customers"),
+        ("GET", "/api/history"), ("GET", "/api/customers"), ("PATCH", "/api/customers"),
         ("PUT", "/api/customers/details"),
         ("GET", "/api/products"), ("GET", "/api/notifications"),
         ("GET", "/api/quotes?dealId=1"), ("GET", "/api/quotes/pending-approvals"), ("POST", "/api/quotes"),
