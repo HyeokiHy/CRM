@@ -28,7 +28,7 @@ Spring Boot 기반 B2B CRM을 직접 구현하고, 단계 전환에 얽힌 Valid
 | 타인의 종료된 Deal 되돌리기 | Closed → Award 되돌리기는 Owner 또는 Admin만 허용 | 다른 사용자 `403`과 Closed 유지, Owner와 Admin 성공 확인 |
 | 수정 화면으로 이동 규칙 우회 | 수정 API는 Stage 변경을 거부하고 수정 화면의 Stage는 잠김 | API `400`과 값 불변, 화면 잠금 확인 |
 | 타인의 Deal 수정·삭제 | 수정과 삭제는 Owner 또는 Admin만 허용 | 다른 사용자 `403`, 로그인 실패 `401`과 값 불변 확인 |
-| 필요한 절차 없이 중간 단계에서 시작 | 새 Deal은 Registration에서만 생성 | 다른 단계 생성 `400`과 미저장 확인 |
+| 필요한 절차 없이 중간 단계에서 시작 | 새 Deal은 Registration에서 생성. 재주문이거나 PM 이상이면 Access까지 허용 | 다른 단계 생성 `400`과 미저장 확인 |
 | 잘못된 생성/수정 입력 | DTO Bean Validation과 HTML required/min/max 적용 | UI 필수값 차단 및 API 응답/상태 assertion |
 
 UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 보이는 동작을 담당합니다. API test는 UI 흐름을 반복하기보다 status code, response body, CRUD lifecycle, service validation을 REST 경계에서 빠르게 확인합니다. Negative scenario에서는 오류 메시지만 보지 않고 기존 Stage가 유지되는지도 확인하며, 권한 시나리오는 거부와 허용 경로를 한 흐름에서 검증합니다.
@@ -49,7 +49,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | 수정으로 Stage 변경 거부 | REST API, UI E2E | 이동 규칙 우회 |
 | 이동 거부 시 이유 표시 | UI E2E | 사용자가 거부 원인을 알 수 없음 |
 | 수정·삭제: 다른 사용자 거부, Owner와 Admin 허용 | REST API, UI E2E | 소유권 없는 사용자의 변경 |
-| Registration 이외 단계의 생성 거부 | REST API, UI E2E | 이동 규칙 우회 |
+| Access 생성 조건과 그 이후 단계의 생성 거부 | REST API, UI E2E | 이동 규칙 우회 |
 | Deal 생성 → 조회 → 수정 → 삭제 → `404` | REST API | CRUD contract와 resource lifecycle 회귀 |
 | Registration 이동 API의 양수 Value 규칙 | REST API | service validation과 상태 불변 회귀 |
 | 견적 수량 구간별 단가, 같은 제품 합산, 수량 범위 | REST API / UI E2E | 잘못된 견적 금액 |
@@ -134,6 +134,11 @@ Registration → Access → Go - No Go → Award → Closed
 ```
 
 CRM은 영업기회의 생성·조회·수정·삭제, Stage별 pipeline board, 검색/필터, 금액 summary를 제공합니다. Stage 이동 시 고객정보와 예산, 기회 장소와 예상 품목, Admin 승인, Owner/Admin 권한을 순차적으로 확인합니다. 단계는 담당자와 같은 팀, PM 이상, 관리자만 옮길 수 있고, Award 승인은 관리자, 종료와 종료 되돌리기는 담당자와 관리자만 할 수 있습니다.
+
+새 Deal은 Registration에서 시작합니다. 아래 경우에는 Access에서 바로 시작할 수 있습니다. 이때도 고객정보와 0보다 큰 예산이 필요합니다.
+
+- **PM 이상과 관리자:** 고객과 관계없이 가능합니다.
+- **영업사원의 재주문:** 같은 회사 이름으로 주문까지 간 Deal이 있으면 가능합니다. 본인이나 같은 팀이 담당한 Deal의 주문만 인정하고, 회사 이름은 대소문자를 구분하지 않습니다.
 
 데모 사용자:
 

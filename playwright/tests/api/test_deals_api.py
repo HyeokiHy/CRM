@@ -1,10 +1,11 @@
 from collections.abc import Callable
 
 import pytest
-from playwright.sync_api import APIRequestContext
+from playwright.sync_api import APIRequestContext, APIResponse
 
 from data.deal_api import moveDeal
 from data.deal_test_data import newDeal
+from data.quote_api import createQuote, placeOrder
 
 
 def test_deals_api_supports_create_read_update_and_delete(
@@ -43,8 +44,8 @@ def test_deals_api_supports_create_read_update_and_delete(
     assert notFound.json()["message"] == "Deal not found."
 
 
-@pytest.mark.parametrize("stage", ["ACCESS", "GO_NO_GO", "AWARD", "CLOSED"])
-def test_deal_cannot_be_created_after_registration(
+@pytest.mark.parametrize("stage", ["GO_NO_GO", "AWARD", "CLOSED"])
+def test_deal_cannot_be_created_after_access(
     apiRequestContext: APIRequestContext, stage: str,
 ) -> None:
     """{stage} 단계로는 영업기회를 만들 수 없다"""
@@ -53,8 +54,78 @@ def test_deal_cannot_be_created_after_registration(
     rejected = apiRequestContext.post("/api/deals", data=deal.apiPayload())
 
     assert rejected.status == 400
-    assert rejected.json()["message"] == "New deals must start at Registration."
+    assert rejected.json()["message"] == "New deals must start at Registration or Access."
     assert apiRequestContext.get("/api/deals", params={"search": deal.company}).json() == []
+
+
+def startAtAccess(api: APIRequestContext, **overrides: object) -> APIResponse:
+    return api.post("/api/deals", data=newDeal(stage="ACCESS").apiPayload() | overrides)
+
+
+@pytest.mark.parametrize(
+    ("name", "actor", "status"),
+    [
+        ("영업사원", "J. Kim", 403),
+        ("PM", "D. Yoon", 201),
+        ("팀장", "S. Lee", 201),
+        ("C레벨", "C. Park", 201),
+        ("관리자", "Admin", 201),
+    ],
+    ids=["sales", "pm", "team-lead", "c-level", "admin"],
+)
+def test_new_customer_deal_starts_at_access_only_by_pm_or_above(
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    name: str,
+    actor: str,
+    status: int,
+) -> None:
+    """새 고객의 영업기회를 접근 단계로 등록: {name}"""
+    created = startAtAccess(apiAs(actor))
+
+    assert created.status == status
+    if status == 403:
+        assert created.json()["message"] == (
+            "Only a PM or above can start at Access, unless your team already has an order from this company.")
+    else:
+        assert created.json()["stageCode"] == "ACCESS"
+        assert apiRequestContext.delete(f"/api/deals/{created.json()['id']}").status == 204
+
+
+@pytest.mark.parametrize(
+    ("name", "owner", "actor", "status"),
+    [
+        ("본인 고객", "J. Kim", "J. Kim", 201),
+        ("같은 팀 고객", "M. Han", "Y. Jung", 201),
+        ("다른 팀 고객", "S. Lee", "J. Kim", 403),
+    ],
+    ids=["own", "same-team", "other-team"],
+)
+def test_sales_can_start_repeat_order_at_access(
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    name: str,
+    owner: str,
+    actor: str,
+    status: int,
+) -> None:
+    """영업사원이 재주문을 접근 단계로 등록: {name}"""
+    customer = newDeal(owner=owner)
+    quote = createQuote(apiRequestContext, customer, "PKG-100", 1)
+    company = f" {customer.company.upper()} "
+    assert startAtAccess(apiAs(actor), company=company).status == 403, "견적만으로는 기존 고객이 아니다"
+    assert placeOrder(apiRequestContext, quote["id"]).status == 200
+
+    created = startAtAccess(apiAs(actor), company=company)
+
+    assert created.status == status
+    if status == 201:
+        assert apiRequestContext.delete(f"/api/deals/{created.json()['id']}").status == 204
+
+
+def test_access_start_requires_positive_budget(apiAs: Callable[[str], APIRequestContext]) -> None:
+    """접근 단계로 바로 등록해도 예산은 0보다 커야 한다"""
+    assert startAtAccess(apiAs("D. Yoon"), value=0).status == 400
 
 
 def test_edit_and_delete_require_owner_or_admin(
