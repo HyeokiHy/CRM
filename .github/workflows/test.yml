@@ -46,30 +46,7 @@ jobs:
       - name: Run CRM tests
         env:
           CRM_BASE_URL: http://localhost:8081
-        run: |
-          mvn spring-boot:run > spring-boot.log 2>&1 &
-          app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent --show-error "$CRM_BASE_URL" > /dev/null; then
-              echo "Spring Boot is ready."
-              break
-            fi
-            if [ "$attempt" -eq 30 ]; then
-              echo "Spring Boot did not become ready."
-              cat spring-boot.log
-              exit 1
-            fi
-            echo "Waiting for Spring Boot ($attempt/30)..."
-            sleep 2
-          done
-          test_status=0
-          python -m pytest --alluredir=allure-results || test_status=$?
-          if [ "$test_status" -ne 0 ]; then
-            echo "pytest failed. Spring Boot log follows:"
-            cat spring-boot.log
-          fi
-          exit "$test_status"
+        run: .github/scripts/run-crm-tests.sh --alluredir=allure-results
       - name: Generate Allure HTML report
         if: always() && hashFiles('allure-results/**') != ''
         run: allure generate allure-results --clean -o allure-report
@@ -93,6 +70,58 @@ jobs:
         with:
           name: allure-report
           path: allure-report
+          if-no-files-found: error
+
+  # Compose와 같은 PostgreSQL에서 같은 테스트를 실행한다. 리포트는 test가 만든다.
+  test-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: b2b_crm
+          POSTGRES_USER: crm_ci
+          POSTGRES_PASSWORD: crm_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm_ci -d b2b_crm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: playwright/requirements.txt
+      - name: Install Python and Playwright dependencies
+        run: |
+          python -m pip install -r playwright/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run CRM tests on PostgreSQL
+        env:
+          CRM_BASE_URL: http://localhost:8081
+          SPRING_PROFILES_ACTIVE: postgres
+          DB_URL: jdbc:postgresql://localhost:5432/b2b_crm
+          DB_USERNAME: crm_ci
+          DB_PASSWORD: crm_ci_password
+        run: .github/scripts/run-crm-tests.sh
+      - name: Upload Spring Boot log
+        if: always() && hashFiles('spring-boot.log') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-boot-log-postgres
+          path: spring-boot.log
           if-no-files-found: error
 
   deploy:

@@ -126,7 +126,7 @@ PR에서는 두 가지를 더 실행합니다.
 - [GitHub Actions 실행 결과](https://github.com/HyeokiHy/CRM/actions/workflows/test.yml?query=branch%3Amaster)
 - [Allure HTML Report](https://hyeokihy.github.io/CRM/)
 
-Docker 도입 후에도 CI는 더 단순한 기존 H2 방식을 유지합니다. Compose는 reviewer가 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 별도 실행 경로입니다.
+같은 workflow의 `test-postgres` job은 Compose와 같은 PostgreSQL 16에서 전체 테스트를 한 번 더 실행해, H2에서만 통과하는 문제를 찾습니다. Allure Report는 H2 실행 결과로 만듭니다. Compose는 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 실행 경로입니다.
 
 ## Quick Start with Docker
 
@@ -265,7 +265,7 @@ Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있�
 | 영역 | 기술 |
 | --- | --- |
 | Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, Spring Security, HTML/CSS/JavaScript |
-| Database | H2 (기본 로컬/CI), PostgreSQL (`postgres` profile 및 Docker Compose) |
+| Database | H2 (기본 로컬/CI), PostgreSQL 16 (Docker Compose/CI, `postgres` profile) |
 | Test Automation | Python 3.13, pytest, Playwright, Allure Report |
 | Infrastructure | Docker, Docker Compose, GitHub Actions, GitHub Pages |
 
