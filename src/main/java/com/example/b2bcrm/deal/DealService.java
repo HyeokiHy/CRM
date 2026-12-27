@@ -8,13 +8,13 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import com.example.b2bcrm.attachment.AttachmentRepository;
+import com.example.b2bcrm.customer.CustomerService;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
 import com.example.b2bcrm.deal.dto.DealUpdateRequest;
 import com.example.b2bcrm.deal.mapper.DealMapper;
 import com.example.b2bcrm.quote.QuoteRepository;
-import com.example.b2bcrm.quote.SalesOrderRepository;
 import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.JobLevel;
 import com.example.b2bcrm.user.UserService;
@@ -31,7 +31,7 @@ public class DealService {
     private final DealMapper dealMapper;
     private final DealVisibility dealVisibility;
     private final QuoteRepository quoteRepository;
-    private final SalesOrderRepository orderRepository;
+    private final CustomerService customerService;
     private final AttachmentRepository attachmentRepository;
 
     public DealService(
@@ -40,7 +40,7 @@ public class DealService {
         DealMapper dealMapper,
         DealVisibility dealVisibility,
         QuoteRepository quoteRepository,
-        SalesOrderRepository orderRepository,
+        CustomerService customerService,
         AttachmentRepository attachmentRepository
     ) {
         this.dealRepository = dealRepository;
@@ -48,7 +48,7 @@ public class DealService {
         this.dealMapper = dealMapper;
         this.dealVisibility = dealVisibility;
         this.quoteRepository = quoteRepository;
-        this.orderRepository = orderRepository;
+        this.customerService = customerService;
         this.attachmentRepository = attachmentRepository;
     }
 
@@ -75,6 +75,7 @@ public class DealService {
     public DealResponse createDeal(DealCreateRequest request) {
         requireCreatableStage(request.getStage());
         Deal deal = dealMapper.toEntity(request);
+        deal.setCompany(customerService.knownNameOf(request.getCompany(), null));
         if (deal.getStage() == DealStage.ACCESS) {
             requireAccessStart(deal, userService.currentUser());
             requireCustomerAndBudget(deal);
@@ -92,6 +93,7 @@ public class DealService {
             );
         }
         dealMapper.updateEntity(deal, request);
+        deal.setCompany(customerService.knownNameOf(request.getCompany(), id));
         return toResponse(dealRepository.save(deal));
     }
 
@@ -208,7 +210,7 @@ public class DealService {
         if (userService.isAdmin(actor) || actor.getJobLevel().isAtLeast(JobLevel.PM)) {
             return;
         }
-        if (orderRepository.findOrderedDeals(deal.getCompany()).stream().noneMatch(dealVisibility.visibleTo(actor))) {
+        if (!customerService.hasVisibleOrder(deal.getCompany())) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Only a PM or above can start at Access, unless your team already has an order from this company."

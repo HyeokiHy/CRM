@@ -18,5 +18,5 @@ def test_pipeline_renders_all_stages_and_opens_existing_deal(
     ).get_by_role("button", name="Atlas Components", exact=False).click()
 
     dealDialog.expectOpen()
-    assert dealDialog.field("Company").input_value() == "Atlas Components"
+    assert dealDialog.customer().input_value() == "Atlas Components"
     assert dealDialog.field("Owner").input_value() == "J. Kim"

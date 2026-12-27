@@ -3,6 +3,7 @@ package com.example.b2bcrm.deal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,11 +19,13 @@ import jakarta.persistence.Table;
 @Table(name = "deals")
 public class Deal {
 
+    public static final int MAX_COMPANY_LENGTH = 80;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 80)
+    @Column(nullable = false, length = MAX_COMPANY_LENGTH)
     private String company;
 
     @Column(nullable = false, length = 80)
@@ -81,6 +84,16 @@ public class Deal {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    /** 앞뒤와 겹친 공백을 정리한 회사 이름. */
+    public static String cleanCompany(String company) {
+        return company.trim().replaceAll("\\s+", " ");
+    }
+
+    /** 같은 고객사인지 비교하는 값. 대소문자와 공백 차이는 무시한다. */
+    public static String companyKey(String company) {
+        return cleanCompany(company).toLowerCase(Locale.ROOT);
     }
 
     public String getCompany() {

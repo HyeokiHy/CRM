@@ -40,6 +40,10 @@ public class SalesOrder {
         quote.ordered(this);
     }
 
+    public Quote getQuote() {
+        return quote;
+    }
+
     public String getOrderNumber() {
         return String.format("ORD-%05d", id);
     }

@@ -6,7 +6,7 @@ from pages.crm_board_page import CrmBoardPage
 from pages.deal_dialog import DealDialog
 
 
-@pytest.mark.parametrize("requiredLabel", ["Company", "Contact", "Owner", "Next action"])
+@pytest.mark.parametrize("requiredLabel", ["New customer name", "Contact", "Owner", "Next action"])
 def test_registration_blocks_submission_when_required_field_is_empty(
     crmBoardPage: CrmBoardPage,
     dealDialog: DealDialog,

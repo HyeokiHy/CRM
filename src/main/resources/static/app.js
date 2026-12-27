@@ -452,7 +452,7 @@ function renderDealCard(deal) {
   card.querySelector(".value").textContent = deal.masked ? t("hiddenValue") : formatCurrency(deal.value);
 
   card.querySelector(".deal-main").disabled = deal.masked;
-  card.querySelector(".deal-main").addEventListener("click", () => openDialog(deal.id));
+  card.querySelector(".deal-main").addEventListener("click", () => openDialog(deal.id).catch(showDialogError));
 
   card.querySelectorAll(".move-button").forEach((button) => {
     const direction = button.dataset.direction;
@@ -490,7 +490,12 @@ async function moveDeal(id, direction) {
   await loadDeals();
 }
 
-function openDialog(id) {
+function showDialogError(error) {
+  console.error(error);
+  alert(error.message);
+}
+
+async function openDialog(id) {
   const deal = deals.find((item) => item.id === id);
   const isEditing = Boolean(deal);
 
@@ -502,7 +507,7 @@ function openDialog(id) {
 
   dealForm.reset();
   document.querySelector("#dealId").value = deal?.id || "";
-  document.querySelector("#company").value = deal?.company || "";
+  await setupCustomerSelect(deal?.company || "");
   document.querySelector("#contact").value = deal?.contact || "";
   document.querySelector("#owner").value = deal?.owner || "";
   stageSelect.disabled = isEditing;
@@ -640,7 +645,7 @@ languageSelect.addEventListener("change", (event) => {
   localStorage.setItem(languageStorageKey, currentLanguage);
   render();
 });
-document.querySelector("#newDealButton").addEventListener("click", () => openDialog());
+document.querySelector("#newDealButton").addEventListener("click", () => openDialog().catch(showDialogError));
 document.querySelector("#closeDialogButton").addEventListener("click", closeDialog);
 document.querySelector("#cancelButton").addEventListener("click", closeDialog);
 dealForm.addEventListener("submit", (event) => {

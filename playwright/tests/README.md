@@ -28,6 +28,7 @@ playwright/tests/
 ├── test_order_notification.py
 ├── test_quote_order.py
 ├── test_files.py
+├── test_customers.py
 ├── test_login.py
 ├── test_masking.py
 ├── test_password.py
@@ -50,6 +51,7 @@ playwright/tests/
 - **User creation**: 생성한 사용자는 일반 권한으로 로그인할 수 있고, 중복되거나 잘못된 입력은 거부하는지 검증합니다.
 - **Attachments**: 허용 형식, 확장자만 바꾼 파일, 크기, 권한, Deal 삭제 시 정리를 검증합니다.
 - **Login**: 로그인·로그아웃 화면, 세션이 끝났을 때 로그인 화면으로 돌아가는지 검증합니다. 다른 테스트는 `apiAs("사용자")`와 `signInAs("사용자")`로 이미 로그인한 세션을 다시 씁니다.
+- **Customers**: 고객사별 거래와 주문 이력, 표기 통일, 이름 변경과 합치기, 권한, 다른 팀 고객사가 드러나지 않는지 검증합니다.
 - **Password**: 본인 변경, 관리자 초기화, 임시 비밀번호의 변경 강제, 다른 세션 종료와 추측 제한을 검증합니다.
 - **Masking**: 다른 팀 Deal의 고객 정보와 금액이 조회, 검색, 등록, 견적, 알림, 첨부 파일 어디에서도 나오지 않는지 직급과 팀별로 검증합니다.
 - **Security**: 로그인 없는 요청과 CSRF 토큰 없는 변경을 거부하는지, 세션이 로그인마다 바뀌고 로그아웃하면 끝나는지, 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
