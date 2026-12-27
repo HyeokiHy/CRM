@@ -5,9 +5,11 @@
   check  지도 이후의 변경이 어디에 영향을 주는지 보여준다 (map.html에도 표시)
   test   check 후 영향받는 테스트만 실행한다 (--summary 파일: 결과를 Markdown으로 저장)
 """
-import argparse, contextlib, hashlib, json, os, re, shutil, socket, subprocess, sys, time, urllib.request
+import argparse, contextlib, hashlib, io, json, os, re, shutil, socket, subprocess, sys, tarfile, tempfile, time, urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import narrow
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -65,6 +67,16 @@ def build():
     return cp.read_text().strip()
 
 
+def classpath():
+    """의존성 클래스패스. 이미 구해 두었으면 컴파일하지 않는다."""
+    cp = CACHE / f"cp-{hashlib.sha1((ROOT / 'pom.xml').read_bytes()).hexdigest()[:12]}.txt"
+    return cp.read_text().strip() if cp.exists() else build()
+
+
+def graph(src, cp):
+    return json.loads(sh("java", HERE / "java/Graph.java", src, cp))
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -108,9 +120,9 @@ def pytest(url, targets, **extra):
 
 
 # ---------- 지도 만들기 ----------
-def at_line(methods, file, line, insertion=False):
-    """줄이 속한 메서드. insertion이면 line과 line+1 사이에 끼워 넣은 경우."""
-    hit = [m for m in methods if m["file"] == file and m["start"] <= line <= m["end"] - insertion]
+def at_line(methods, file, line):
+    """줄이 속한 메서드."""
+    hit = [m for m in methods if m["file"] == file and m["start"] <= line <= m["end"]]
     return min(hit, key=lambda m: m["end"] - m["start"], default=None)
 
 
@@ -119,7 +131,8 @@ def cmd_map(_):
     if dirty:
         sys.exit(f"지도는 커밋된 상태를 기준으로 만듭니다. 먼저 커밋하세요:\n{dirty}")
     cp = build()
-    graph = json.loads(sh("java", HERE / "java/Graph.java", SRC, cp))
+    parsed = graph(SRC, cp)
+    del parsed["shape"]  # 비교할 때 다시 구한다
     out = CACHE / "runs"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -134,20 +147,20 @@ def cmd_map(_):
 
     def methods_of(run):
         """실행된 메서드. record의 생성자처럼 소스에 메서드가 없는 줄은 타입으로 기록한다."""
-        found = {(at_line(graph["methods"], f, n) or at_line(graph["types"], f, n) or {}).get("id") for f, ns in run.items() for n in ns}
+        found = {(at_line(parsed["methods"], f, n) or at_line(parsed["types"], f, n) or {}).get("id") for f, ns in run.items() for n in ns}
         return sorted(found - {None})
 
     for i, t in enumerate(tests):
         t["methods"] = methods_of(runs[i]["ran"])
     ran = {(f, n) for r in runs for f, ns in r["ran"].items() for n in ns}
-    for m in graph["methods"]:
+    for m in parsed["methods"]:
         text = (ROOT / SRC / m["file"]).read_text("utf-8").splitlines()
         m["missed"] = [[n, text[n - 1].strip()] for n in lines.get(m["file"], [])
-                       if (m["file"], n) not in ran and at_line(graph["methods"], m["file"], n) is m]
-    data = {"commit": git("rev-parse", "HEAD").strip(), **graph, "tests": tests, "startup": methods_of(startup["ran"])}
+                       if (m["file"], n) not in ran and at_line(parsed["methods"], m["file"], n) is m]
+    data = {"commit": git("rev-parse", "HEAD").strip(), **parsed, "tests": tests, "startup": methods_of(startup["ran"])}
     MAP.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
     render(data, None)
-    print(f"\n지도 완성: 메서드 {len(graph['methods'])}개, 테스트 {len(tests)}개 → {HERE / 'map.html'}")
+    print(f"\n지도 완성: 메서드 {len(parsed['methods'])}개, 테스트 {len(tests)}개 → {HERE / 'map.html'}")
 
 
 # ---------- 변경 영향 ----------
@@ -158,35 +171,50 @@ def load():
 
 
 def changes(commit):
-    """{파일: (상태, [(기준 줄, 줄 수, 추가되거나 지워진 줄들)])}  줄 번호는 지도를 만든 커밋 기준."""
+    """{파일: 상태}  지도를 만든 커밋과 지금 작업 폴더의 차이."""
     if subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=ROOT, capture_output=True).returncode:
         sys.exit(f"지도를 만든 커밋 {commit[:8]}이 저장소에 없습니다. 지도를 다시 만드세요.")
     res = {}
     for row in git("diff", "--no-renames", "--name-status", commit).splitlines():
         s, f = row.split("\t")
-        res[f] = (s, [])
-    cur = None
-    for line in git("diff", "--no-renames", "--no-ext-diff", "--no-color", "-U0", commit).splitlines():
-        if line.startswith("diff --git "):
-            cur, head = None, True
-        elif head and line.startswith("--- a/"):
-            cur = line[6:].rstrip("\t")
-        elif line.startswith("@@"):
-            head = False
-            if cur:
-                a, _, b = re.match(r"@@ -(\d+)(,(\d+))?", line).groups()
-                res[cur][1].append((int(a), 1 if b is None else int(b), []))
-        elif not head and cur and line.startswith(("+", "-")):
-            res[cur][1][-1][2].append(line[1:])
+        res[f] = s
     for f in git("ls-files", "--others", "--exclude-standard").splitlines():
-        res[f] = ("A", [])
+        res[f] = "A"
     return res
+
+
+def files_at(commit, folder, suffix):
+    """커밋에 있던 파일 {경로: 내용}. 파일마다 git을 부르면 느려서 한 번에 읽는다."""
+    if not git("ls-tree", "--name-only", commit, "--", folder.rstrip("/")).strip():
+        return {}
+    data = subprocess.run(["git", "archive", commit, folder], cwd=ROOT, capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        return {m.name: tar.extractfile(m).read().decode("utf-8") for m in tar if m.isfile() and m.name.endswith(suffix)}
+
+
+def java_versions(commit):
+    """(지도를 만든 커밋의 소스, 지금 소스)를 같은 JDK로 해석한 결과."""
+    cp = classpath()
+    with tempfile.TemporaryDirectory() as tmp:
+        for f, text in files_at(commit, SRC, ".java").items():
+            out = Path(tmp, f)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text, "utf-8")
+        with ThreadPoolExecutor() as pool:
+            return tuple(pool.map(lambda src: graph(src, cp), [Path(tmp, SRC), SRC]))
+
+
+def test_versions(commit):
+    """(지도를 만든 커밋, 지금)의 테스트 코드 {파일: 내용}."""
+    now = {str(p.relative_to(ROOT)).replace(os.sep, "/"): p.read_text("utf-8") for p in (ROOT / TESTS).rglob("*.py")}
+    return files_at(commit, TESTS, ".py"), now
 
 
 def impact(d):
     methods = {m["id"]: m for m in d["methods"]}
     by_test = {t["id"]: set(t["methods"]) for t in d["tests"]}
-    picked, changed, notes, files = {}, set(), [], []
+    startup = set(d["startup"])
+    picked, changed, notes, files, whole = {}, set(), [], [], []
 
     def pick(ids, why):
         for t in ids:
@@ -198,18 +226,40 @@ def impact(d):
         return [t for t, hit in by_test.items() if hit & ms]
 
     def everything(why):
+        whole.append(why)
         notes.append(f"{why} → 전체 실행")
         pick(by_test, why)
 
-    def touch(ms, label):
-        if ms & set(d["startup"]):
+    def nothing(label):
+        notes.append(f"{label}: 실행하는 테스트가 없습니다. 직접 확인이 필요합니다.")
+
+    def method_changed(i):
+        ms, label = {i}, narrow.short(i)
+        if methods[i]["abstract"]:  # 본문이 없어 실행 기록이 없다: 부르는 쪽으로 판단
+            ms |= {x for x, to, _ in d["edges"] if to == i}
+        changed.add(i)
+        if ms & startup:
             return everything(f"{label}: 앱 시작 때 실행되는 코드")
         found = hitting(ms)
         pick(found, label)
         if not found:
-            notes.append(f"{label}: 실행하는 테스트가 없습니다. 직접 확인이 필요합니다.")
+            nothing(label)
 
-    for f, (status, hunks) in sorted(changes(d["commit"]).items()):
+    def type_changed(t, marks):
+        own = {m for m in methods if methods[m]["cls"] == t}
+        users = {x for x, to, _ in d["edges"] if to == t or to.startswith(t + "#")}
+        users |= {m for u in users if u not in methods for m in methods if methods[m]["cls"] == u}
+        label = f"{narrow.short(t)} 클래스 선언부"
+        changed.add(t)
+        if marks and (own | {t}) & startup:
+            return everything(f"{label}: 애너테이션 변경")
+        found = hitting(own | users | {t})
+        pick(found, label)
+        if not found:
+            everything(label) if (users - own) & startup else nothing(label)
+
+    java, tests = [], []
+    for f, status in sorted(changes(d["commit"]).items()):
         name = f.rsplit("/", 1)[-1]
         if f.startswith("impact-map/") or f.startswith((".github/", "docs/")) or name.endswith(".md") or name in (".gitignore", ".dockerignore", "Dockerfile", "compose.yaml", ".env.example", "LICENSE"):
             if not f.startswith("impact-map/"):
@@ -218,50 +268,33 @@ def impact(d):
         files.append(f)
         if f.startswith("src/main/resources/static/"):
             pick([t["id"] for t in d["tests"] if t["browser"]], f"{name} (화면)")
-        elif f.startswith(TESTS) and re.fullmatch(r"test_.*\.py", name):
-            pick([t for t in by_test if t.startswith(f + "::")] if status == "D" else [f], f"{name} (테스트 자체)")
-            if status == "D":
-                for t in [t for t in picked if t.startswith(f + "::")]:
-                    by_test.pop(t)
-        elif f.startswith(SRC) and f.endswith(".java") and status != "A":
-            rel = f[len(SRC):]
-            for a, n, touched in hunks:
-                spots = [(a, True)] if n == 0 else [(x, False) for x in range(a, a + n)]
-                for line, ins in spots:
-                    m = at_line(d["methods"], rel, line, ins)
-                    if m:
-                        if m["id"] in changed:
-                            continue
-                        changed.add(m["id"])
-                        ms = {m["id"]}
-                        if m["abstract"]:  # 본문이 없어 실행 기록이 없다: 부르는 쪽으로 판단
-                            ms |= {x for x, to, _ in d["edges"] if to == m["id"]}
-                        touch(ms, f"{m['cls'].rsplit('.', 1)[-1]}.{m['name']}()")
-                        continue
-                    inside = [t for t in d["types"] if t["file"] == rel and t["start"] <= line <= t["end"]]
-                    owner = min(inside, key=lambda t: t["end"] - t["start"], default=None)
-                    for t in [owner] if owner else [t for t in d["types"] if t["file"] == rel]:
-                        own = {m["id"] for m in d["methods"] if m["cls"] == t["id"]}
-                        users = {x for x, to, _ in d["edges"] if to == t["id"] or to.startswith(t["id"] + "#")}
-                        users |= {m for u in users if u not in methods for m in methods if methods[m]["cls"] == u}
-                        label = f"{t['id'].rsplit('.', 1)[-1]} 클래스 선언부"
-                        if t["id"] in changed:
-                            continue
-                        changed.add(t["id"])
-                        if (own | {t["id"]}) & set(d["startup"]) and any("@" in x for x in touched):
-                            everything(f"{label}: 애너테이션 변경")
-                        else:
-                            found = hitting(own | users | {t["id"]})
-                            pick(found, label)
-                            if (users - own) & set(d["startup"]) and not found:
-                                everything(label)
-                            elif not found:
-                                notes.append(f"{label}: 실행하는 테스트가 없습니다. 직접 확인이 필요합니다.")
+        elif f.startswith(TESTS) and f.endswith(".py"):
+            tests.append(f)
+        elif f.startswith(SRC) and f.endswith(".java") and name not in ("package-info.java", "module-info.java"):
+            java.append(f)
         else:
             everything(f"{f}: 영향 범위를 좁힐 수 없는 파일")
-    whole = {t for t in picked if t.endswith(".py")}
-    picked = {t: w for t, w in picked.items() if t in whole or (t in by_test and t.split("::")[0] not in whole)}
-    return {"files": files, "changed": sorted(changed), "tests": picked, "notes": list(dict.fromkeys(notes))}
+    if java:
+        reasons, ms, types = narrow.java(*java_versions(d["commit"]))
+        for why in sorted(set(reasons)):
+            everything(why)
+        for i in sorted(ms):
+            method_changed(i)
+        for t, marks in sorted(types.items()):
+            type_changed(t, marks)
+    if tests:
+        old, now = test_versions(d["commit"])
+        in_file = lambda t: re.sub(r"\[.*", "", t, flags=re.S)  # 파일::함수[값] → 파일::함수
+        try:
+            functions = narrow.python(old, now)
+        except narrow.Unclear as e:
+            everything(str(e))
+            functions = {f"{f}::{n}" for f, s in now.items() for n in re.findall(r"^(?:async )?def (test\w*)", s, re.M)}
+        # 값이 바뀌면 테스트 이름도 바뀌므로 함수 단위로 실행한다. 없어진 테스트는 뺀다.
+        for t in [t for t in picked if in_file(t) in functions or not re.search(rf"^(async )?def {re.escape(in_file(t).split('::')[1])}\(", now.get(t.split("::")[0], ""), re.M)]:
+            del picked[t]
+        pick(sorted(functions), "테스트 코드 변경")
+    return {"files": files, "changed": sorted(changed), "tests": picked, "notes": list(dict.fromkeys(notes)), "whole": bool(whole)}
 
 
 def cmd_check(_):
@@ -286,7 +319,7 @@ def cmd_test(a):
         junit = CACHE / "junit.xml"
         junit.unlink(missing_ok=True)
         with app(build()) as url:
-            code = pytest(url, [*r["tests"], f"--junitxml={junit}"])
+            code = pytest(url, [*([] if r["whole"] else r["tests"]), f"--junitxml={junit}"])
         if junit.exists():
             for c in ET.parse(junit).iter("testcase"):
                 name = f"{c.get('classname')}::{c.get('name')}"
