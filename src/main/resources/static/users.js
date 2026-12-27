@@ -97,6 +97,7 @@ function renderUser(user) {
       result.textContent = error.message;
     } finally {
       save.disabled = false;
+      restoreFocus(save, document.querySelector("#userDialogTitle"));
     }
   });
   const reset = make("button", "ghost", t("resetPassword"));
@@ -112,6 +113,7 @@ function renderUser(user) {
       result.textContent = error.message;
     } finally {
       reset.disabled = false;
+      restoreFocus(reset, document.querySelector("#userDialogTitle"));
     }
   });
   row.append(make("strong", "", user.username), jobLevel, team, save, reset, result);
@@ -137,5 +139,6 @@ createUserForm.addEventListener("submit", async (event) => {
     createUserResult.textContent = error.message;
   } finally {
     button.disabled = false;
+    restoreFocus(button, document.querySelector("#userDialogTitle"));
   }
 });

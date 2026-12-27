@@ -162,7 +162,12 @@ async function loadHistory() {
   try {
     const { items, hasMore } = await request(`/api/history?${params}`);
     if (current !== historyRequest) return;
-    historyList.append(...items.map(renderHistory));
+    const cards = items.map(renderHistory);
+    historyList.append(...cards);
+    if (lastHistoryId !== null && cards.length) {
+      cards[0].tabIndex = -1;
+      cards[0].focus();
+    }
     if (!historyList.children.length) historyList.append(make("div", "empty", t("noHistory")));
     lastHistoryId = items.at(-1)?.id ?? lastHistoryId;
     moreHistoryButton.hidden = !hasMore;

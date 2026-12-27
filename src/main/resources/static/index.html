@@ -95,6 +95,8 @@
 
       <p id="maskedNote" class="work-only" data-i18n="maskedNote" hidden></p>
 
+      <p id="boardStatus" class="visually-hidden" role="status"></p>
+
       <section class="controls work-only" aria-label="Pipeline controls" data-i18n-aria-label="pipelineControls">
         <label class="search">
           <span data-i18n="search">Search</span>
@@ -117,7 +119,7 @@
         </label>
       </section>
 
-      <section class="pipeline work-only" id="pipeline" aria-label="Deal pipeline" data-i18n-aria-label="dealPipeline"></section>
+      <section class="pipeline work-only" id="pipeline" tabindex="0" aria-label="Deal pipeline" data-i18n-aria-label="dealPipeline"></section>
     </main>
 
     <dialog id="dealDialog" aria-labelledby="dialogTitle">

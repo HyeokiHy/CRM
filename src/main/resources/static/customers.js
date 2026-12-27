@@ -126,6 +126,8 @@ async function runCustomerAction(action) {
   } catch (error) {
     customerError.textContent = error.message;
     customerError.hidden = false;
+  } finally {
+    restoreFocus(null, document.querySelector("#customerDialogTitle"));
   }
 }
 
