@@ -4,20 +4,48 @@
 
 **[Allure Test Report 보기](https://hyeokihy.github.io/CRM/)**
 
-Spring Boot 기반 B2B CRM을 직접 구현하고, 단계 전환에 얽힌 Validation과 Authorization을 pytest + Playwright로 검증한 QA Engineering 포트폴리오입니다. UI/API 자동화, GitHub Actions 기반 회귀 검증, Allure Report, Docker Compose 실행 환경을 통해 Business Rule을 재현하고 결과를 확인할 수 있도록 구성했습니다.
+업무 규칙이 있는 B2B CRM을 만들고, 코드가 바뀌면 **영향받는 업무와 테스트를 찾아 자동으로 검증**하는 QA Engineering 포트폴리오입니다. Spring Boot 앱을 pytest + Playwright로 검증하고, GitHub Actions, Allure Report, Docker Compose로 결과를 재현할 수 있게 구성했습니다.
+
+- **영업기회 관리:** 단계 이동 규칙, 수량별 단가 견적, 제품군·금액별 승인, 주문과 알림
+- **권한과 보안:** 직급과 팀에 따른 권한, 다른 팀의 고객 정보와 금액 가리기, 로그인 세션, CSRF 방어, 비밀번호 해시, 파일 형식 검사
+- **변경 영향 테스트:** PR마다 바뀐 코드와 연결된 테스트를 실행하고 결과를 댓글로 표시
+
+## CRM 연결 지도
+
+![주문 전환과 연결된 API, 서비스, 규칙, 객체, 테스트를 보여주는 지도](docs/images/impact-map.png)
+
+"이 코드를 고치면 어떤 업무가 영향을 받을까?"에 답하기 위해 만든 도구입니다. 업무 프로세스 → API → 서비스 → 규칙 → 객체의 연결을 보여주고, 항목마다 실제로 실행하는 테스트를 표시합니다.
+
+1. JDK 컴파일러로 소스를 해석해 호출 관계를 뽑습니다.
+2. 전체 테스트를 실행하면서 테스트마다 실행된 코드 줄을 기록합니다.
+3. PR에서 바뀐 줄과 이어진 테스트를 골라 실행하고, 결과를 [PR 댓글](https://github.com/HyeokiHy/CRM/pull/23)로 남깁니다. 전체 테스트도 따로 실행합니다.
+
+공통 코드를 바꾸면 전체 테스트가 선택될 수 있습니다. 사용법과 동작 방식은 [`impact-map/README.md`](impact-map/README.md)에 있습니다.
+
+## 다른 팀의 고객 정보 가리기
+
+![영업사원 화면에서 다른 팀 영업기회의 고객사와 금액이 가려진 보드](docs/images/masked-board.png)
+
+영업사원에게는 다른 팀의 고객 정보와 금액이 가려집니다. 화면에서만 숨기지 않고 서버가 값을 보내지 않으며, 검색, 견적, 첨부 파일로도 볼 수 없는지 테스트로 확인합니다.
+
+## 만든 방식
+
+CRM의 기본 기능과 초기 테스트 환경을 만든 뒤(PR #1~#11), 견적, 권한, 보안 기능과 연결 지도는 [Claude Code](https://claude.com/claude-code)와 함께 확장했습니다(PR #12부터). 확장 작업에서 저는 요구사항, 업무 규칙, 승인 기준, 권한 정책을 정하고 PR을 확인해 병합했으며, 코드와 테스트는 AI가 작성했습니다. 변경 이유와 검증 결과는 각 [PR](https://github.com/HyeokiHy/CRM/pulls?q=is%3Apr+is%3Amerged)에 있습니다.
 
 ## What This Project Demonstrates
 
+- **변경 영향 분석**: 테스트별 실행 기록으로 변경과 연결된 테스트를 선택하고 PR에 표시
 - **Business Rule 기반 Test Analysis & Design**: CRM Stage Transition 조건과 실패 위험을 테스트 시나리오로 연결
 - **Playwright UI E2E Automation**: 브라우저 입력 Validation, 사용자 흐름, 화면의 최종 상태를 검증
-- **REST API Automation**: Playwright `APIRequestContext`로 CRUD contract와 대표적인 이동 규칙을 직접 검증
+- **REST API Automation**: Playwright `APIRequestContext`로 CRUD contract, 이동 규칙, 견적과 승인, 권한, 보안을 직접 검증
 - **Positive / Negative & Authorization Testing**: 거부 응답뿐 아니라 상태 불변, 허용 사용자, 변경된 probability까지 확인
-- **Independent Test Data**: UUID가 포함된 company name을 생성하고 API resource는 `finally`에서 정리
+- **Independent Test Data**: UUID가 포함된 company name을 생성하고 fixture가 만든 Deal은 테스트가 끝나면 정리
+- **보안 회귀 테스트**: 로그인 없는 요청, CSRF, SQL 입력, 비밀번호 추측, 위험한 파일을 거부하는지 검증하고 라이브러리 취약점을 CI에서 검사
 - **Continuous Regression & Reproducibility**: GitHub Actions/Allure와 Docker Compose 기반 실행 환경 제공
 
 ## Quality Engineering Approach
 
-이 프로젝트의 핵심 품질 위험은 Deal이 필요한 정보나 권한 없이 다음 Stage로 이동하는 것입니다. `DealService`는 현재 Stage와 목표 Stage의 조합에 따라 Business Rule을 적용하고, 테스트는 HTTP 응답과 보드 상태를 함께 확인합니다.
+이 프로젝트의 핵심 품질 위험은 Deal이 필요한 정보나 권한 없이 진행되는 것과, 볼 수 없어야 할 정보가 드러나는 것입니다. `DealService`는 현재 Stage와 목표 Stage의 조합에 따라 Business Rule을 적용하고, 테스트는 HTTP 응답과 보드 상태를 함께 확인합니다.
 
 | 품질 위험 | 구현된 규칙 | 검증 방식 |
 | --- | --- | --- |
@@ -33,7 +61,7 @@ Spring Boot 기반 B2B CRM을 직접 구현하고, 단계 전환에 얽힌 Valid
 
 UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 보이는 동작을 담당합니다. API test는 UI 흐름을 반복하기보다 status code, response body, CRUD lifecycle, service validation을 REST 경계에서 빠르게 확인합니다. Negative scenario에서는 오류 메시지만 보지 않고 기존 Stage가 유지되는지도 확인하며, 권한 시나리오는 거부와 허용 경로를 한 흐름에서 검증합니다.
 
-테스트 데이터는 `newDeal()`이 UUID suffix를 붙여 생성하므로 다른 테스트의 card를 잘못 선택할 가능성을 줄입니다. API test는 생성한 데이터를 정리하지만 UI E2E 데이터는 실행 중인 DB에 남습니다. 기본 H2는 애플리케이션 종료 시 초기화되며, persistent DB의 병렬 실행을 위한 별도 reset 전략은 아직 없습니다.
+테스트 데이터는 `newDeal()`이 UUID suffix를 붙여 생성하므로 다른 테스트의 card를 잘못 선택할 가능성을 줄입니다. fixture로 만든 Deal은 테스트가 끝나면 지우지만, 화면에서 만들었거나 견적이 있는 Deal은 실행 중인 DB에 남습니다. 기본 H2는 애플리케이션 종료 시 초기화되며, persistent DB의 병렬 실행을 위한 별도 reset 전략은 아직 없습니다.
 
 ## Automated Test Coverage
 
@@ -68,18 +96,14 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 
 ```text
 playwright/tests/
-├── api/test_deals_api.py          # REST contract와 resource state assertion
-├── data/deal_test_data.py         # UUID 기반 test data와 UI/API payload
-├── pages/
-│   ├── crm_board_page.py          # 보드 locator와 card/user interaction
-│   └── deal_dialog.py             # dialog locator, 입력, 제출 동작
-├── conftest.py                    # base URL, browser page, API request context fixture
-├── test_smoke.py
-├── test_registration_validation.py
-└── test_deal_stage_transition.py
+├── api/            # 영업기회, 견적, 권한, 보안의 REST contract와 상태 검증
+├── data/           # UUID 기반 test data, 로그인 세션, 견적·주문 helper
+├── pages/          # 보드, dialog, 로그인 화면의 locator와 조작
+├── conftest.py     # base URL, 사용자별 로그인 세션, Deal 생성과 정리 fixture
+└── test_*.py       # 화면에서 진행하는 업무 흐름
 ```
 
-Page Object는 반복되는 locator와 UI interaction을 캡슐화하고, 각 test는 Business Behavior와 assertion을 소유합니다. API는 별도 client wrapper를 만들지 않고 Playwright의 `APIRequestContext` fixture를 직접 사용합니다. 대상 URL은 `CRM_BASE_URL`로 바꿀 수 있고 기본값은 `http://localhost:8081`입니다.
+Page Object는 반복되는 locator와 UI interaction을 캡슐화하고, 각 test는 Business Behavior와 assertion을 소유합니다. API는 Playwright의 `APIRequestContext`를 사용하고, 사용자마다 한 번 로그인한 세션을 다시 씁니다. 대상 URL은 `CRM_BASE_URL`로 바꿀 수 있고 기본값은 `http://localhost:8081`입니다.
 
 ## CI & Test Reporting
 
@@ -92,6 +116,11 @@ Application startup
 → Allure HTML Report
 → GitHub Pages (master push)
 ```
+
+PR에서는 두 가지를 더 실행합니다.
+
+- **Impact tests:** 변경과 연결된 테스트를 실행하고 결과를 PR 댓글로 남깁니다.
+- **Dependency audit:** Maven, Python, npm 패키지의 알려진 취약점을 검사합니다. 매주 월요일에도 실행합니다.
 
 - [GitHub Actions 실행 결과](https://github.com/HyeokiHy/CRM/actions/workflows/test.yml?query=branch%3Amaster)
 - [Allure HTML Report](https://hyeokihy.github.io/CRM/)
