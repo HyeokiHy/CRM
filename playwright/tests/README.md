@@ -8,31 +8,11 @@
 
 ```text
 playwright/tests/
-├── api/
-│   ├── test_deals_api.py
-│   ├── test_notifications_api.py
-│   ├── test_quotes_api.py
-│   └── test_users_api.py
-├── conftest.py
-├── data/
-│   ├── deal_api.py
-│   ├── deal_test_data.py
-│   └── quote_api.py
-├── pages/
-│   ├── crm_board_page.py
-│   ├── deal_dialog.py
-│   └── quote_dialog.py
-├── test_smoke.py
-├── test_registration_validation.py
-├── test_deal_stage_transition.py
-├── test_order_notification.py
-├── test_quote_order.py
-├── test_files.py
-├── test_customers.py
-├── test_login.py
-├── test_masking.py
-├── test_password.py
-└── test_user_management.py
+├── api/            # 영업기회, 견적, 고객사, 첨부 파일, 알림, 사용자, 정보 가리기, 보안의 REST 계약
+├── data/           # Deal 테스트 데이터, 예시 파일, 로그인 세션, Deal·견적 API helper
+├── pages/          # 보드, Deal·견적 dialog, 로그인과 비밀번호 변경 화면의 locator와 조작
+├── conftest.py     # base URL, 사용자별 로그인 세션, Deal 생성과 정리 fixture
+└── test_*.py       # 화면에서 진행하는 업무 흐름
 ```
 
 `pages/`는 반복되는 UI 상호작용과 locator를 관리합니다. `data/`는 재사용할 테스트 payload를 관리합니다. 각 테스트 파일은 business behavior와 assertion을 담당합니다.
