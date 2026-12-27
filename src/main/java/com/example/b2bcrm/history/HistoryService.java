@@ -34,17 +34,28 @@ public class HistoryService {
         this.userService = userService;
     }
 
-    /** PM 이상과 관리자는 지워진 Deal, 고객사, 사용자 이력까지 모두 보고, 영업사원은 지금 볼 수 있는 Deal의 이력만 본다. */
+    /**
+     * 관리자는 모두 보고, PM 이상은 사용자 이력을 뺀 모두를 본다. 지워진 Deal과 고객사 정보의 이력도 포함한다.
+     * 영업사원은 지금 볼 수 있는 Deal의 이력만 본다.
+     */
     @Transactional(readOnly = true)
     public HistoryResponse findHistory(Long dealId, Long before) {
         AppUser viewer = userService.currentUser();
-        long upTo = before == null ? Long.MAX_VALUE : before;
-        Limit limit = Limit.of(PAGE_SIZE + 1);
-        List<ChangeLog> logs = dealId == null && dealVisibility.seesEverything(viewer)
-            ? changeLogRepository.findByIdLessThanOrderByIdDesc(upTo, limit)
-            : changeLogRepository.findByDealIdInAndIdLessThanOrderByIdDesc(readableDealIds(dealId, viewer), upTo, limit);
+        List<ChangeLog> logs = findLogs(dealId, viewer, before == null ? Long.MAX_VALUE : before, Limit.of(PAGE_SIZE + 1));
         return new HistoryResponse(
             logs.stream().limit(PAGE_SIZE).map(HistoryResponse.Item::from).toList(), logs.size() > PAGE_SIZE);
+    }
+
+    private List<ChangeLog> findLogs(Long dealId, AppUser viewer, long before, Limit limit) {
+        if (dealId != null || !dealVisibility.seesEverything(viewer)) {
+            return changeLogRepository.findByDealIdInAndIdLessThanOrderByIdDesc(
+                readableDealIds(dealId, viewer), before, limit);
+        }
+        if (userService.isAdmin(viewer)) {
+            return changeLogRepository.findByIdLessThanOrderByIdDesc(before, limit);
+        }
+        List<String> aboutUsers = ChangeAction.ABOUT_USERS.stream().map(Enum::name).toList();
+        return changeLogRepository.findByActionNotInAndIdLessThanOrderByIdDesc(aboutUsers, before, limit);
     }
 
     private List<Long> readableDealIds(Long dealId, AppUser viewer) {

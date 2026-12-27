@@ -12,5 +12,7 @@ public interface ChangeLogRepository extends Repository<ChangeLog, Long> {
 
     List<ChangeLog> findByIdLessThanOrderByIdDesc(Long before, Limit limit);
 
+    List<ChangeLog> findByActionNotInAndIdLessThanOrderByIdDesc(Collection<String> actions, Long before, Limit limit);
+
     List<ChangeLog> findByDealIdInAndIdLessThanOrderByIdDesc(Collection<Long> dealIds, Long before, Limit limit);
 }

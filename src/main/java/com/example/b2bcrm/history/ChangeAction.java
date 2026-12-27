@@ -1,5 +1,8 @@
 package com.example.b2bcrm.history;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 public enum ChangeAction {
     DEAL_CREATED,
     DEAL_UPDATED,
@@ -17,5 +20,8 @@ public enum ChangeAction {
     USER_CREATED,
     USER_ASSIGNED,
     PASSWORD_CHANGED,
-    PASSWORD_RESET
+    PASSWORD_RESET;
+
+    /** 사용자 계정에 관한 이력. 사용자 관리와 마찬가지로 관리자만 본다. */
+    static final Set<ChangeAction> ABOUT_USERS = EnumSet.of(USER_CREATED, USER_ASSIGNED, PASSWORD_CHANGED, PASSWORD_RESET);
 }

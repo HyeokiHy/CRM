@@ -159,6 +159,35 @@ def test_user_changes_are_recorded_without_passwords(
     assert all(secret not in str(history) for secret in ("initial-1", "changed-1", temporary, "$"))
 
 
+@pytest.mark.parametrize(
+    ("name", "actor", "visible"),
+    [
+        ("영업사원", "J. Kim", False), ("PM", "D. Yoon", False), ("팀장", "S. Lee", False),
+        ("C레벨", "C. Park", False), ("관리자", "Admin", True),
+    ],
+    ids=["sales", "pm", "team-lead", "c-level", "admin"],
+)
+def test_only_admin_sees_user_history(
+    playwright: Playwright, baseUrl: str, apiAs: ApiAs, apiRequestContext: APIRequestContext,
+    name: str, actor: str, visible: bool,
+) -> None:
+    """사용자 생성, 직급·팀, 비밀번호 이력은 관리자만 본다: {name}"""
+    username = f"QA {uuid4().hex[:8]}"
+    created = apiRequestContext.post("/api/users", data={"username": username, "password": "initial-1"})
+    userId = created.json()["id"]
+    user = openSession(playwright, baseUrl, username, "initial-1")
+    assert user.put(
+        "/api/session/password", data={"currentPassword": "initial-1", "newPassword": "changed-1"},
+        headers={"X-XSRF-TOKEN": csrfToken(user)},
+    ).status == 200
+    user.dispose()
+    assert apiRequestContext.patch(
+        f"/api/users/{userId}/assignment", data={"jobLevel": "SALES", "team": "ENERGY"}).status == 200
+    assert apiRequestContext.post(f"/api/users/{userId}/password-reset").status == 200
+
+    assert len(historyAbout(apiAs(actor), username)) == (4 if visible else 0)
+
+
 def test_sales_sees_history_only_of_visible_deals(
     apiAs: ApiAs, apiRequestContext: APIRequestContext, dealAt: Callable[..., int],
 ) -> None:

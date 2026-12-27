@@ -39,6 +39,7 @@
     "ChangeRecorder.recordEvent": "한 일 이력에 남기기",
     "ChangeRecorder.save": "이력 저장",
     "HistoryService.findHistory": "이력 목록 만들기",
+    "HistoryService.findLogs": "볼 수 있는 이력 찾기",
     "HistoryService.readableDealIds": "이력 열람 권한 확인",
     "QuoteService.record": "견적 이력 남기기",
     "UserService.assignmentOf": "이력에 남길 직급·팀",
