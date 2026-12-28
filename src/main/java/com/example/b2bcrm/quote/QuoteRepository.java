@@ -16,7 +16,7 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
 
     /** 주문 전 견적 중 이 팀이나 직급의 승인을 기다리는 것. */
     @Query("""
-        select q from Quote q join fetch q.deal
+        select q from Quote q join fetch q.deal left join fetch q.order
         where not exists (select o from SalesOrder o where o.quote = q)
           and (exists (select a from q.approvals a where a.family = :team and a.approvedAt is null)
             or (q.requiredLevel in :levels and q.amountApprovedBy is null))

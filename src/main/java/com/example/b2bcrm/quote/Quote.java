@@ -22,8 +22,13 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
-/** 견적. 작성 후 품목을 바꿀 수 없으므로 승인받은 내용이 나중에 달라지지 않는다. */
+/**
+ * 견적. 작성 후 품목을 바꿀 수 없으므로 승인받은 내용이 나중에 달라지지 않는다.
+ * 목록을 읽을 때 견적마다 조회하지 않도록 품목과 승인은 SUBSELECT로 한 번에 읽는다.
+ */
 @Entity
 @Table(name = "quotes")
 public class Quote {
@@ -39,11 +44,13 @@ public class Quote {
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "quote_id", nullable = false)
     @OrderBy("id")
+    @Fetch(FetchMode.SUBSELECT)
     private List<QuoteLine> lines = new ArrayList<>();
 
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "quote_id", nullable = false)
     @OrderBy("id")
+    @Fetch(FetchMode.SUBSELECT)
     private List<QuoteApproval> approvals = new ArrayList<>();
 
     /** 금액 승인에 필요한 직급. 작성할 때 정해지며, 승인이 필요 없으면 없다. */
