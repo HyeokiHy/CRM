@@ -3,8 +3,10 @@ package com.example.b2bcrm.user;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import com.example.b2bcrm.history.ChangeAction;
 import com.example.b2bcrm.history.ChangeRecorder;
 import com.example.b2bcrm.product.ProductFamily;
@@ -145,6 +147,13 @@ public class UserService {
         return user.getTeam() == null
             ? List.of(user.getUsername())
             : userRepository.findByTeam(user.getTeam()).stream().map(AppUser::getUsername).toList();
+    }
+
+    /** 팀이 있는 사용자의 팀. 사용자명은 소문자다. */
+    public Map<String, ProductFamily> teamsByUsername() {
+        return userRepository.findAll().stream()
+            .filter(user -> user.getTeam() != null)
+            .collect(Collectors.toMap(user -> user.getUsername().toLowerCase(Locale.ROOT), AppUser::getTeam));
     }
 
     /** 이 사용자가 맡는 금액 승인 직급. 바로 아래 직급에 아무도 없으면 그 직급의 승인도 맡는다. */

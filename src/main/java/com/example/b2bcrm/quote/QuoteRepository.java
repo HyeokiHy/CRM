@@ -24,6 +24,15 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
         """)
     List<Quote> findWaitingFor(@Param("team") ProductFamily team, @Param("levels") List<JobLevel> levels);
 
+    /** 주문 전 견적 중 누구의 승인이든 기다리는 것. */
+    @Query("""
+        select q from Quote q join fetch q.deal left join fetch q.order
+        where not exists (select o from SalesOrder o where o.quote = q)
+          and (exists (select a from q.approvals a where a.approvedAt is null)
+            or (q.requiredLevel is not null and q.amountApprovedBy is null))
+        """)
+    List<Quote> findWaiting();
+
     boolean existsByDealId(Long dealId);
 
     /** 승인과 주문이 동시에 들어와도 하나씩 처리되도록 견적을 잠근다. */

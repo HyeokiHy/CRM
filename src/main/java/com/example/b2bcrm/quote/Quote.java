@@ -96,6 +96,16 @@ public class Quote {
         return approved ? QuoteStatus.READY : QuoteStatus.APPROVAL_REQUIRED;
     }
 
+    /** 아직 승인하지 않은 제품군. */
+    public List<ProductFamily> getWaitingFamilies() {
+        return approvals.stream().filter(approval -> !approval.isApproved()).map(QuoteApproval::getFamily).toList();
+    }
+
+    /** 금액 승인을 기다리는 직급. 기다리지 않으면 null이다. */
+    public JobLevel getWaitingLevel() {
+        return amountApprovedBy == null ? requiredLevel : null;
+    }
+
     boolean isWaitingForTeam(ProductFamily team) {
         return approvals.stream().anyMatch(approval -> approval.getFamily() == team && !approval.isApproved());
     }
