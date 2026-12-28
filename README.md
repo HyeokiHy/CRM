@@ -91,6 +91,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | 로그인 없는 요청, CSRF, 세션 교체와 종료 | REST API / UI E2E | 인증 우회, 세션 탈취 |
 | SQL 입력, 반복 로그인 실패, 동시 시도 | REST API | 데이터 유출, 비밀번호 추측 |
 | 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
+| 예전 버전으로 만든 DB를 새 버전으로 올리기, 코드와 DB 구조 비교 | DB upgrade | 업데이트 후 데이터 유실, 앱 시작 실패 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
 
 상세 시나리오와 Business Rule mapping은 [`playwright/tests/README.md`](playwright/tests/README.md)에서 확인할 수 있습니다.
@@ -128,7 +129,7 @@ PR에서는 두 가지를 더 실행합니다.
 - [GitHub Actions 실행 결과](https://github.com/HyeokiHy/CRM/actions/workflows/test.yml?query=branch%3Amaster)
 - [Allure HTML Report](https://hyeokihy.github.io/CRM/)
 
-같은 workflow의 `test-postgres` job은 Compose와 같은 PostgreSQL 16에서 전체 테스트를 한 번 더 실행해, H2에서만 통과하는 문제를 찾습니다. Allure Report는 H2 실행 결과로 만듭니다. Compose는 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 실행 경로입니다.
+같은 workflow의 `test-postgres` job은 Compose와 같은 PostgreSQL 16에서 전체 테스트를 한 번 더 실행해, H2에서만 통과하는 문제를 찾습니다. `test-upgrade` job은 Flyway 도입 전 버전으로 만든 DB를 새 버전으로 올려 데이터가 그대로인지 확인하고, 그 DB에서 전체 테스트를 실행합니다. Allure Report는 H2 실행 결과로 만듭니다. Compose는 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 실행 경로입니다.
 
 ## Quick Start with Docker
 
@@ -271,12 +272,38 @@ Deal 카드의 `Files`에서 파일을 올립니다. Deal을 수정할 수 있�
 - **SQL 인젝션:** 모든 조회가 입력값을 파라미터로 전달합니다. 테스트가 주요 입력에 SQL을 넣어 확인합니다.
 - **라이브러리:** `Dependency audit`이 PR, master 병합, 매주 월요일에 Maven, Python, npm 패키지의 알려진 취약점을 검사합니다.
 
+## DB 구조 변경
+
+DB 구조는 [Flyway](https://github.com/flyway/flyway)로 관리합니다. 앱이 시작할 때 `src/main/resources/db/migration`의 SQL 중 아직 실행하지 않은 것을 번호 순서대로 실행하고, DB의 `flyway_schema_history` 표에 남깁니다. H2와 PostgreSQL이 같은 SQL을 씁니다.
+
+예전에는 앱이 구조를 자동으로 맞췄습니다. 이 방식은 표와 열을 추가하기만 하고 이미 있는 열의 허용 값은 고치지 못해, 제품군을 추가하면 빈 DB에서는 되지만 데이터가 있는 DB에서는 앱이 시작하지 못했습니다. CI의 DB는 늘 비어 있어 찾을 수 없던 문제입니다.
+
+구조를 바꿀 때:
+
+1. `V2__add_memo.sql`처럼 다음 번호의 파일을 추가합니다. 병합된 파일은 고치지 않습니다. 내용이 바뀌면 이미 실행한 DB에서 앱이 시작하지 않습니다.
+2. 제품군, 단계, 직급 같은 enum에 값을 추가할 때도 DB의 허용 값(`check`)을 함께 바꿉니다.
+3. `mvn package -DskipTests` 후 `python3 -m pytest db-upgrade`를 실행합니다. PostgreSQL과 `psql`이 필요하고, 접속 정보는 `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`로 정합니다.
+
+`db-upgrade`의 테스트는 SQL로 만든 구조가 코드와 같은지, 예전 DB를 올려도 데이터가 그대로인지, 올릴 수 없는 DB를 건드리지 않고 멈추는지 확인합니다.
+
+### Flyway 도입 전에 만든 PostgreSQL DB
+
+새 버전을 처음 실행하면 기존 DB의 구조를 확인하고, `V1`까지 끝난 것으로 기록만 한 뒤 시작합니다. 데이터는 바꾸지 않습니다. 실행하기 전에 백업하세요.
+
+```bash
+docker compose up -d postgres
+docker compose exec -T postgres pg_dump -U crm_demo b2b_crm > backup.sql
+docker compose up --build
+```
+
+로그에 `beforeBaseline.sql` 오류가 나오며 앱이 시작하지 않으면 DB가 더 오래된 버전입니다. DB는 바뀌지 않았으므로, Flyway 도입 직전 버전(`git checkout c957c29`)을 한 번 실행해 구조를 맞춘 뒤 새 버전을 실행합니다. 데이터가 필요 없으면 `docker compose down -v`로 지우고 시작해도 됩니다.
+
 ## Tech Stack
 
 | 영역 | 기술 |
 | --- | --- |
 | Application | Java 17, Spring Boot 4.1.4, Spring Web MVC, Spring Data JPA, Spring Security, HTML/CSS/JavaScript |
-| Database | H2 (기본 로컬/CI), PostgreSQL 16 (Docker Compose/CI, `postgres` profile) |
+| Database | H2 (기본 로컬/CI), PostgreSQL 16 (Docker Compose/CI, `postgres` profile), Flyway |
 | Test Automation | Python 3.13, pytest, Playwright, axe-core, Allure Report |
 | Infrastructure | Docker, Docker Compose, GitHub Actions, GitHub Pages |
 
@@ -313,6 +340,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 - 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
 - 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사, 변경 이력의 기능 검증과 접근성 검사이며 성능 테스트는 포함하지 않습니다.
+- DB 구조 변경은 자동으로 되돌릴 수 없습니다. 열이나 표를 지우는 변경은 백업이 있어야 되돌릴 수 있습니다.
 - 접근성은 axe-core 자동 검사와 키보드 조작, 포커스, 안내 문구를 테스트로 확인합니다. 실제 화면 낭독기를 사용하는 사람의 평가를 대신하지 않으며, WCAG 준수를 인증받은 것은 아닙니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.
 

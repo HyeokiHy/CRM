@@ -16,3 +16,4 @@ allure-report/
 /playwright/.pytest_cache/
 /playwright/tests/**/__pycache__/
 /.pytest_cache/
+/db-upgrade/__pycache__/
