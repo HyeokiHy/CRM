@@ -43,6 +43,8 @@ playwright/tests/
 - **Order notification**: 주문이 확정될 때만 Deal 담당자에게 알림이 하나 생기는지 검증합니다.
 - **Quote → Order**: 견적 화면에서 승인이 필요 없는 견적, 테스트 키로 승인하는 견적, 팀원과 팀장이 나누어 승인하는 견적을 주문까지 진행합니다.
 
+예전 DB를 새 버전으로 올리는 테스트는 앱을 직접 켜고 끄므로 [`db-upgrade/`](../../db-upgrade/test_upgrade.py)에 따로 있습니다. 실행 방법은 [README](../../README.md#db-구조-변경)에 있습니다.
+
 각 테스트 함수의 docstring 첫 줄은 [연결 지도](../../impact-map/README.md#테스트-이름)와 PR 댓글에 표시되는 이름입니다.
 
 ## Business Rule Mapping
