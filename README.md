@@ -92,6 +92,7 @@ UI E2E는 실제 브라우저 입력, dialog, card 이동처럼 사용자에게 
 | SQL 입력, 반복 로그인 실패, 동시 시도 | REST API | 데이터 유출, 비밀번호 추측 |
 | 주문 확정 시 담당자 알림, 거부된 주문은 알림 없음 | REST API / UI E2E | 알림 누락과 중복 |
 | 예전 버전으로 만든 DB를 새 버전으로 올리기, 코드와 DB 구조 비교 | DB upgrade | 업데이트 후 데이터 유실, 앱 시작 실패 |
+| 거래 5,000건일 때의 응답 시간과 SQL 수, 보드 열기 | Performance | 데이터가 쌓일수록 느려지는 화면 |
 | 주문 전환과 중복 주문 거부, 견적이 있는 Deal 삭제 거부 | REST API / UI E2E | 중복 주문, 주문 이력 유실 |
 
 상세 시나리오와 Business Rule mapping은 [`playwright/tests/README.md`](playwright/tests/README.md)에서 확인할 수 있습니다.
@@ -129,7 +130,7 @@ PR에서는 두 가지를 더 실행합니다.
 - [GitHub Actions 실행 결과](https://github.com/HyeokiHy/CRM/actions/workflows/test.yml?query=branch%3Amaster)
 - [Allure HTML Report](https://hyeokihy.github.io/CRM/)
 
-같은 workflow의 `test-postgres` job은 Compose와 같은 PostgreSQL 16에서 전체 테스트를 한 번 더 실행해, H2에서만 통과하는 문제를 찾습니다. `test-upgrade` job은 Flyway 도입 전 버전으로 만든 DB를 새 버전으로 올려 데이터가 그대로인지 확인하고, 그 DB에서 전체 테스트를 실행합니다. Allure Report는 H2 실행 결과로 만듭니다. Compose는 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 실행 경로입니다.
+같은 workflow의 `test-postgres` job은 Compose와 같은 PostgreSQL 16에서 전체 테스트를 한 번 더 실행해, H2에서만 통과하는 문제를 찾습니다. `test-upgrade` job은 Flyway 도입 전 버전으로 만든 DB를 새 버전으로 올려 데이터가 그대로인지 확인하고, 그 DB에서 전체 테스트를 실행합니다. `test-performance` job은 거래 5,000건을 넣고 [속도](#성능-테스트)를 확인합니다. Allure Report는 H2 실행 결과로 만듭니다. Compose는 PostgreSQL까지 포함한 환경을 로컬에서 재현하기 위한 실행 경로입니다.
 
 ## Quick Start with Docker
 
@@ -298,6 +299,32 @@ docker compose up --build
 
 로그에 `beforeBaseline.sql` 오류가 나오며 앱이 시작하지 않으면 DB가 더 오래된 버전입니다. DB는 바뀌지 않았으므로, Flyway 도입 직전 버전(`git checkout c957c29`)을 한 번 실행해 구조를 맞춘 뒤 새 버전을 실행합니다. 데이터가 필요 없으면 `docker compose down -v`로 지우고 시작해도 됩니다.
 
+## 성능 테스트
+
+거래가 200건일 때와 5,000건일 때를 PostgreSQL에서 비교합니다. 고객사 500곳, 견적 2,500건, 이력 25,000건이 함께 들어갑니다.
+
+| 확인하는 것 | 기준 | 이유 |
+| --- | --- | --- |
+| 요청 하나가 실행하는 SQL 수 | 200건일 때와 같고 20개 이하 | 컴퓨터 속도와 관계없이 늘 같은 값이라, 느려지기 전에 원인을 찾는다 |
+| 응답 시간 (20번의 중앙값) | 0.5초 이하 | 1초 안에 화면이 바뀌도록 절반을 서버에 쓴다 |
+| 보드 화면 열기 (5번의 중앙값) | 10초 이하 | 목표가 아니라 크게 느려지는 것을 막는 값이다 |
+
+시간만 재면 놓치는 문제가 있습니다. 승인 요청 목록은 견적마다 SQL을 3개씩 더 실행했지만, 0.5초 안에 끝나 시간 기준은 통과했습니다. SQL 수로 찾아 고쳤습니다.
+
+| 승인 요청 500건 | 고치기 전 | 고친 뒤 |
+| --- | ---: | ---: |
+| PM | 397ms, SQL 1,503개 | 24ms, SQL 5개 |
+| 제품군 팀 | 420ms, SQL 1,504개 | 59ms, SQL 6개 |
+
+시간은 개발용 컨테이너(CPU 4개)에서 잰 값이며 컴퓨터에 따라 달라집니다. CI의 측정값은 `test-performance` job의 실행 요약에 남습니다.
+
+```bash
+mvn package -DskipTests
+python3 -m pytest performance
+```
+
+PostgreSQL과 `psql`이 필요하고, 접속 정보는 `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`로 정합니다.
+
 ## Tech Stack
 
 | 영역 | 기술 |
@@ -339,7 +366,8 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 - 로그인 실패 횟수는 앱 메모리에 기록합니다. 다시 시작하면 초기화되고, 서버를 여러 대 띄우면 서버마다 따로 셉니다.
 - 첨부 파일의 악성코드는 검사하지 않습니다.
 - UI E2E가 생성한 데이터의 개별 cleanup과 persistent DB의 reset/parallel isolation 전략은 구현되어 있지 않습니다.
-- 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사, 변경 이력의 기능 검증과 접근성 검사이며 성능 테스트는 포함하지 않습니다.
+- 현재 자동화 범위는 Stage Rule과 Deal CRUD, 견적·주문과 승인, 직급·팀별 권한과 정보 가리기, 로그인과 보안, 첨부 파일, 고객사, 변경 이력의 기능 검증과 접근성 검사, 거래가 많을 때의 속도 확인입니다.
+- 성능 테스트는 한 사람이 쓸 때만 잽니다. 여러 명이 동시에 쓸 때의 속도는 확인하지 않습니다. 보드는 거래를 모두 한 번에 그려, 거래 5,000건에서 여는 데 2초 넘게 걸립니다.
 - DB 구조 변경은 자동으로 되돌릴 수 없습니다. 열이나 표를 지우는 변경은 백업이 있어야 되돌릴 수 있습니다.
 - 접근성은 axe-core 자동 검사와 키보드 조작, 포커스, 안내 문구를 테스트로 확인합니다. 실제 화면 낭독기를 사용하는 사람의 평가를 대신하지 않으며, WCAG 준수를 인증받은 것은 아닙니다.
 - Docker Compose의 기본 credential은 로컬 데모 전용입니다. 운영 환경 배포 구성을 의미하지 않습니다.

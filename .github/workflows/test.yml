@@ -188,6 +188,61 @@ jobs:
             target/*.log
           if-no-files-found: ignore
 
+  # 거래 5,000건을 넣고 속도와 SQL 수를 확인한다. 측정값은 실행 요약에 남긴다.
+  test-performance:
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: localhost
+      PGUSER: crm_ci
+      PGPASSWORD: crm_ci_password
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: b2b_crm
+          POSTGRES_USER: crm_ci
+          POSTGRES_PASSWORD: crm_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm_ci -d b2b_crm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: playwright/requirements.txt
+      - name: Install Python and Playwright dependencies
+        run: |
+          python -m pip install -r playwright/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Build application
+        run: mvn --batch-mode --no-transfer-progress --quiet package -DskipTests
+      - name: Test performance
+        run: python -m pytest performance
+      - name: Show measurements
+        if: always() && hashFiles('target/performance.md') != ''
+        run: cat target/performance.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Spring Boot log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-boot-log-performance
+          path: target/*.log
+          if-no-files-found: ignore
+
   deploy:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
