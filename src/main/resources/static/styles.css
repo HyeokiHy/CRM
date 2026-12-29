@@ -73,7 +73,9 @@ button {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
+  justify-content: end;
   gap: 12px;
 }
 
@@ -689,6 +691,81 @@ textarea {
 
 .history-card li {
   overflow-wrap: anywhere;
+}
+
+.dashboard,
+.dashboard section {
+  display: grid;
+  gap: 10px;
+}
+
+.dashboard {
+  gap: 22px;
+}
+
+.dashboard h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dashboard table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dashboard :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard :is(th, td):first-child {
+  text-align: left;
+}
+
+.dashboard thead th {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.dashboard tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 830;
+}
+
+/* 좁은 화면에서는 행마다 항목 이름과 값을 위아래로 보여준다. */
+@media (max-width: 620px) {
+  .dashboard thead {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+
+  .dashboard :is(tr, tbody, tfoot, table) {
+    display: block;
+  }
+
+  .dashboard tr {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0;
+  }
+
+  .dashboard :is(tbody, tfoot) :is(th, td) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border: 0;
+    padding: 4px 0;
+  }
+
+  .dashboard td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+  }
 }
 
 /* 다른 display 규칙보다 뒤에 두어 항상 숨긴다. */

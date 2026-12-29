@@ -72,6 +72,8 @@ CASES = [
     Case("전체 이력, 영업사원", "Y. Jung", "/api/history", 50),
     Case("승인 요청, PM", "D. Yoon", "/api/quotes/pending-approvals", MANY // 10),
     Case("승인 요청, 제품군 팀", "Y. Jung", "/api/quotes/pending-approvals", MANY // 10),
+    Case("실적 대시보드, PM", "D. Yoon", "/api/dashboard", 1),
+    Case("실적 대시보드, 영업사원", "Y. Jung", "/api/dashboard", 1),
     Case("주문 알림", "Y. Jung", "/api/notifications", 50),
     Case("영업기회 등록", "Y. Jung", "/api/deals", 1, NEW_DEAL),
 ]

@@ -92,12 +92,13 @@ def test_board(
         ("첨부 파일", "Files", "quote.pdf"),
         ("거래 이력", "History", "Deal created"),
         ("새 영업기회", "New Deal", "Save"),
+        ("실적", "Dashboard", "Stage conversion"),
         ("고객사", "Customers", "Atlas Components"),
         ("변경 이력", "Change history", "Deal created"),
         ("사용자 관리", "Users", "J. Kim"),
         ("알림", "Notifications", "Notifications for"),
     ],
-    ids=["edit", "quotes", "files", "deal-history", "new-deal", "customers", "history", "users", "notifications"],
+    ids=["edit", "quotes", "files", "deal-history", "new-deal", "dashboard", "customers", "history", "users", "notifications"],
 )
 def test_dialog(
     page: Page, crmBoardPage: CrmBoardPage, deal: DealTestData, name: str, button: str, content: str,

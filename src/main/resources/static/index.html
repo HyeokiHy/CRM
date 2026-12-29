@@ -22,6 +22,7 @@
               <option value="ja">日本語</option>
             </select>
           </label>
+          <button class="ghost work-only" id="dashboardButton" type="button" data-i18n="dashboard">Dashboard</button>
           <button class="ghost work-only" id="customersButton" type="button" data-i18n="customers">Customers</button>
           <button class="ghost work-only" id="historyButton" type="button" data-i18n="changeHistory">Change history</button>
           <button class="ghost admin-only" id="usersButton" type="button" data-i18n="users">Users</button>
@@ -261,6 +262,17 @@
       </div>
     </dialog>
 
+    <dialog id="dashboardDialog" aria-labelledby="dashboardDialogTitle">
+      <div class="deal-form">
+        <div class="dialog-head">
+          <h2 id="dashboardDialogTitle" data-i18n="dashboard">Dashboard</h2>
+          <button class="icon-button" id="closeDashboardDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <p class="quote-error" id="dashboardError" role="alert" hidden></p>
+        <div id="dashboardContent" class="dashboard"></div>
+      </div>
+    </dialog>
+
     <dialog id="historyDialog" aria-labelledby="historyDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -360,6 +372,7 @@
     <script src="files.js"></script>
     <script src="customers.js"></script>
     <script src="history.js"></script>
+    <script src="dashboard.js"></script>
     <script src="session.js"></script>
   </body>
 </html>
