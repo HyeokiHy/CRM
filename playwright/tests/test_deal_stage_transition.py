@@ -1,9 +1,11 @@
 from collections.abc import Callable
 
 import pytest
-from playwright.sync_api import Page, Response, expect
+from playwright.sync_api import APIRequestContext, Page, Response, expect
 
+from data.deal_api import addOrder
 from data.deal_test_data import newDeal
+from pages.close_dialog import CloseDialog
 from pages.crm_board_page import CrmBoardPage
 from pages.deal_dialog import DealDialog
 
@@ -92,31 +94,74 @@ def test_go_no_go_to_award_requires_admin_and_allows_admin_approval(
     crmBoardPage.expectDealInStage("Award", deal.company)
 
 
-def test_award_to_closed_requires_owner_or_admin(
-    page: Page,
+def test_award_deal_with_order_is_closed_as_won(
     crmBoardPage: CrmBoardPage,
+    closeDialog: CloseDialog,
+    apiRequestContext: APIRequestContext,
     dealAt: Callable[..., int],
 ) -> None:
-    """다른 사용자는 Award를 종료할 수 없고 담당자는 종료할 수 있다"""
+    """화면에서 주문이 없으면 수주로 종료할 수 없고, 주문한 뒤에는 카드에 수주가 표시된다"""
     deal = newDeal(owner="J. Kim")
-    dealAt(deal, "AWARD")
-    crmBoardPage.signInAs("S. Lee")
-
-    rejected = moveNext(page, crmBoardPage, "Award", deal.company)
-
-    assert rejected.status == 403
-    assert rejected.json()["message"] == (
-        "Only the deal owner or an admin can close an Award deal."
-    )
-    crmBoardPage.expectDealInStage("Award", deal.company)
-
+    dealId = dealAt(deal, "AWARD")
     crmBoardPage.signInAs("J. Kim")
-    closed = moveNext(page, crmBoardPage, "Award", deal.company)
+    expect(crmBoardPage.dealCard("Award", deal.company).get_by_role("button", name="Next", exact=True)).to_be_disabled()
+    crmBoardPage.openCloseDeal("Award", deal.company)
+    closeDialog.outcome("Won").check()
+    expect(closeDialog.lossReason()).to_be_hidden()
+    closeDialog.submit()
+    expect(closeDialog.error()).to_have_text("A deal needs an order to be closed as won.")
 
-    assert closed.status == 200
-    assert closed.json()["stageCode"] == "CLOSED"
-    assert closed.json()["probability"] == 100
-    crmBoardPage.expectDealInStage("Closed", deal.company)
+    addOrder(apiRequestContext, dealId)
+    closeDialog.submit()
+
+    closeDialog.expectClosed()
+    expect(crmBoardPage.dealCard("Closed", deal.company).locator(".outcome")).to_have_text("Won")
+    crmBoardPage.expectDealNotInStage("Award", deal.company)
+
+
+def test_deal_is_closed_as_lost_with_reason(
+    crmBoardPage: CrmBoardPage,
+    closeDialog: CloseDialog,
+    dealAt: Callable[..., int],
+) -> None:
+    """화면에서 초기 단계의 거래는 실주만 고를 수 있고, 이유를 골라야 종료된다"""
+    deal = newDeal(owner="J. Kim")
+    dealAt(deal)
+    crmBoardPage.signInAs("J. Kim")
+    crmBoardPage.openCloseDeal("Registration", deal.company)
+    expect(closeDialog.outcome("Won")).to_be_disabled()
+    closeDialog.outcome("Lost").check()
+    closeDialog.submit()
+    assert closeDialog.lossReason().evaluate("element => element.validity.valueMissing") is True
+    closeDialog.expectOpen()
+
+    closeDialog.lossReason().select_option("Competitor")
+    closeDialog.submit()
+
+    closeDialog.expectClosed()
+    card = crmBoardPage.dealCard("Closed", deal.company)
+    expect(card.locator(".outcome")).to_have_text("Lost · Competitor")
+    expect(card.get_by_role("button", name="Close deal")).to_be_disabled()
+
+
+def test_lost_deal_can_still_be_edited(
+    crmBoardPage: CrmBoardPage,
+    dealDialog: DealDialog,
+    dealAt: Callable[..., int],
+) -> None:
+    """실주한 거래는 확률이 0%로 잠기고 다른 항목은 저장된다"""
+    deal = newDeal()
+    dealAt(deal, "CLOSED")
+    crmBoardPage.open()
+    crmBoardPage.openDeal("Closed", deal.company)
+    expect(dealDialog.field("Probability")).to_be_disabled()
+    expect(dealDialog.field("Probability")).to_have_value("0")
+
+    dealDialog.field("Next action").fill("Ask again next year")
+    dealDialog.submit()
+
+    dealDialog.expectClosed()
+    expect(crmBoardPage.dealCard("Closed", deal.company)).to_contain_text("Ask again next year")
 
 
 def test_deal_can_be_moved_back_until_first_stage(
@@ -140,19 +185,18 @@ def test_deal_can_be_moved_back_until_first_stage(
 
 
 def test_rejected_move_shows_reason(
-    page: Page,
     crmBoardPage: CrmBoardPage,
     dealAt: Callable[..., int],
 ) -> None:
     """단계 이동이 거부되면 화면에 이유를 보여준다"""
     deal = newDeal(owner="J. Kim")
-    dealAt(deal, "AWARD")
+    dealAt(deal, "CLOSED")
     crmBoardPage.signInAs("S. Lee")
 
-    message = crmBoardPage.alertAfter(lambda: crmBoardPage.moveDeal("Award", deal.company, "next"))
+    message = crmBoardPage.alertAfter(lambda: crmBoardPage.moveDeal("Closed", deal.company, "back"))
 
-    assert message == "Only the deal owner or an admin can close an Award deal."
-    crmBoardPage.expectDealInStage("Award", deal.company)
+    assert message == "Only the deal owner or an admin can reopen a Closed deal."
+    crmBoardPage.expectDealInStage("Closed", deal.company)
 
 
 def test_edit_form_locks_stage_but_saves_other_fields(
@@ -169,7 +213,7 @@ def test_edit_form_locks_stage_but_saves_other_fields(
     expect(dealDialog.stage()).to_be_disabled()
     expect(dealDialog.stage()).to_have_value("ACCESS")
     expect(dealDialog.stage()).to_have_accessible_description(
-        "To change the stage, use Prev or Next on the board."
+        "To change the stage, use Prev, Next, or Close deal on the board."
     )
     dealDialog.field("Next action").fill("Updated action")
     dealDialog.submit()

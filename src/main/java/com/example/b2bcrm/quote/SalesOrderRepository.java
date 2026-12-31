@@ -8,4 +8,6 @@ public interface SalesOrderRepository extends JpaRepository<SalesOrder, Long> {
 
     @Query("select o from SalesOrder o join fetch o.quote q join fetch q.deal order by o.id desc")
     List<SalesOrder> findAllWithDeal();
+
+    boolean existsByQuoteDealId(Long dealId);
 }

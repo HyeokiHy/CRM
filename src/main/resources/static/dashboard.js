@@ -1,17 +1,25 @@
-// 팀별 매출, 단계별 전환율, 승인 대기 화면. app.js, quotes.js, users.js의 함수와 번역을 함께 쓴다.
+// 팀별 매출, 단계별 전환율, 승인 대기 화면. app.js, close.js, quotes.js, users.js의 함수와 번역을 함께 쓴다.
 const dashboardTranslations = {
   en: {
     dashboard: "Dashboard",
     dashboardPartial: "Only deals you can see are counted. Other teams' deals are not included in any number.",
     revenueByTeam: "Revenue by team",
-    revenueHint: "Expected revenue is the value of deals not yet closed, multiplied by their probability. Closed value can include lost deals.",
+    revenueHint: "Expected revenue is the value of deals not yet closed, multiplied by their probability.",
     openDeals: "Open deals",
     openValue: "Open value",
     expectedRevenue: "Expected revenue",
-    closedValue: "Closed value",
+    results: "Won and lost",
+    resultsHint: "Win rate is won deals divided by won and lost deals.",
+    unknownDeals: (count) => `Closed deals without a result are left out of the win rate: ${count}`,
+    wonDeals: "Won",
+    wonValue: "Won value",
+    lostDeals: "Lost",
+    lostValue: "Lost value",
+    winRate: "Win rate",
+    lossReasonSummary: "Loss reasons",
     allTeams: "Total",
     stageConversion: "Stage conversion",
-    conversionHint: "Of the deals that passed each stage, how many went further. Deals still at the stage count as not moved yet.",
+    conversionHint: "Of the deals that passed each stage, how many went further. Deals still at the stage or lost there count as not moved on.",
     dealsAtStage: "Deals",
     dealsAdvanced: "Moved on",
     conversionRate: "Conversion",
@@ -27,14 +35,22 @@ const dashboardTranslations = {
     dashboard: "실적",
     dashboardPartial: "볼 수 있는 거래만 계산했습니다. 다른 팀의 거래는 어떤 숫자에도 들어 있지 않습니다.",
     revenueByTeam: "팀별 매출",
-    revenueHint: "예상 매출은 종료되지 않은 거래의 금액에 확률을 곱한 값입니다. 종료 금액에는 실주한 거래도 들어 있을 수 있습니다.",
+    revenueHint: "예상 매출은 종료되지 않은 거래의 금액에 확률을 곱한 값입니다.",
     openDeals: "진행 중",
     openValue: "진행 중 금액",
     expectedRevenue: "예상 매출",
-    closedValue: "종료 금액",
+    results: "수주와 실주",
+    resultsHint: "수주율은 수주 확정과 실주 거래 중 수주 확정의 비율입니다.",
+    unknownDeals: (count) => `결과가 없는 종료 거래는 수주율에서 뺐습니다: ${count}건`,
+    wonDeals: "수주 확정",
+    wonValue: "수주 확정 금액",
+    lostDeals: "실주",
+    lostValue: "실주 금액",
+    winRate: "수주율",
+    lossReasonSummary: "실주 이유별",
     allTeams: "합계",
     stageConversion: "단계별 전환율",
-    conversionHint: "그 단계를 거친 거래 중 다음 단계로 간 비율입니다. 아직 그 단계에 있는 거래는 넘어가지 않은 것으로 셉니다.",
+    conversionHint: "그 단계를 거친 거래 중 다음 단계로 간 비율입니다. 아직 그 단계에 있거나 그 단계에서 실주한 거래는 넘어가지 않은 것으로 셉니다.",
     dealsAtStage: "거친 거래",
     dealsAdvanced: "넘어간 거래",
     conversionRate: "전환율",
@@ -50,14 +66,22 @@ const dashboardTranslations = {
     dashboard: "実績",
     dashboardPartial: "閲覧できる商談だけを集計しています。他チームの商談はどの数字にも含まれません。",
     revenueByTeam: "チーム別売上",
-    revenueHint: "売上見込みは、終了していない商談の金額に確度を掛けた値です。終了した金額には失注した商談も含まれることがあります。",
+    revenueHint: "売上見込みは、終了していない商談の金額に確度を掛けた値です。",
     openDeals: "進行中",
     openValue: "進行中の金額",
     expectedRevenue: "売上見込み",
-    closedValue: "終了した金額",
+    results: "受注と失注",
+    resultsHint: "受注率は、受注確定と失注の商談のうち受注確定の割合です。",
+    unknownDeals: (count) => `結果のない終了商談は受注率に含めていません: ${count}件`,
+    wonDeals: "受注確定",
+    wonValue: "受注確定の金額",
+    lostDeals: "失注",
+    lostValue: "失注金額",
+    winRate: "受注率",
+    lossReasonSummary: "失注理由別",
     allTeams: "合計",
     stageConversion: "段階別の転換率",
-    conversionHint: "その段階を通った商談のうち、次へ進んだ割合です。まだその段階にある商談は進んでいないものとして数えます。",
+    conversionHint: "その段階を通った商談のうち、次へ進んだ割合です。まだその段階にある商談と、その段階で失注した商談は進んでいないものとして数えます。",
     dealsAtStage: "通過した商談",
     dealsAdvanced: "進んだ商談",
     conversionRate: "転換率",
@@ -123,28 +147,54 @@ function makeSection(title, ...children) {
   return section;
 }
 
-function salesRow(name, sales) {
-  return [name, sales.openDeals, formatCurrency(sales.openValue), formatCurrency(sales.expectedRevenue),
-    formatCurrency(sales.closedValue)];
+function teamLabel(sales) {
+  return sales.team ? t(`families.${sales.team}`) : t("noTeam");
 }
 
-function renderDashboard({ partial, total, teams, stages: conversions, waiting }) {
+function salesRow(name, sales) {
+  return [name, sales.openDeals, formatCurrency(sales.openValue), formatCurrency(sales.expectedRevenue)];
+}
+
+function resultRow(name, sales) {
+  return [name, sales.wonDeals, formatCurrency(sales.wonValue), sales.lostDeals, formatCurrency(sales.lostValue),
+    formatRate(sales.winRate)];
+}
+
+function formatRate(rate) {
+  return rate === null ? "-" : `${rate}%`;
+}
+
+function renderDashboard({ partial, total, teams, lossReasons, stages: conversions, waiting }) {
   const sections = [];
   if (partial) sections.push(make("p", "form-hint", t("dashboardPartial")));
   sections.push(makeSection(t("revenueByTeam"), ...(teams.length ? [
     make("p", "form-hint", t("revenueHint")),
     makeTable(t("revenueByTeam"),
-      [t("team"), t("openDeals"), t("openValue"), t("expectedRevenue"), t("closedValue")],
-      teams.map((sales) => salesRow(sales.team ? t(`families.${sales.team}`) : t("noTeam"), sales)),
+      [t("team"), t("openDeals"), t("openValue"), t("expectedRevenue")],
+      teams.map((sales) => salesRow(teamLabel(sales), sales)),
       salesRow(t("allTeams"), total)),
   ] : [make("div", "empty", t("noVisibleDeals"))])));
+  if (teams.length) {
+    sections.push(makeSection(t("results"),
+      make("p", "form-hint", t("resultsHint")),
+      ...(total.unknownDeals ? [make("p", "form-hint", t("unknownDeals")(total.unknownDeals))] : []),
+      makeTable(t("results"),
+        [t("team"), t("wonDeals"), t("wonValue"), t("lostDeals"), t("lostValue"), t("winRate")],
+        teams.map((sales) => resultRow(teamLabel(sales), sales)),
+        resultRow(t("allTeams"), total))));
+  }
+  if (lossReasons.length) {
+    sections.push(makeSection(t("lossReasonSummary"),
+      makeTable(t("lossReasonSummary"), [t("lossReason"), t("lostDeals"), t("lostValue")],
+        lossReasons.map(({ reason, deals: count, value }) => [t(`lossReasons.${reason}`), count, formatCurrency(value)]))));
+  }
   sections.push(makeSection(t("stageConversion"),
     make("p", "form-hint", t("conversionHint")),
     makeTable(t("stageConversion"),
       [t("stage"), t("dealsAtStage"), t("dealsAdvanced"), t("conversionRate")],
       conversions.map(({ stage, deals: count, advanced, rate }) => [
         `${t(`stages.${stage}.name`)} → ${t(`stages.${stages[stages.findIndex((item) => item.code === stage) + 1].code}.name`)}`,
-        count, advanced, rate === null ? "-" : `${rate}%`,
+        count, advanced, formatRate(rate),
       ]))));
   sections.push(makeSection(t("waitingApprovals"),
     make("p", "", t("waitingQuotes")(waiting.quotes)),

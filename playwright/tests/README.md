@@ -24,7 +24,7 @@ playwright/tests/
 - **Registration → Access**: budget이 0인 경우 이동을 거부하고 Registration에 남기는지 검증합니다.
 - **Access → Go - No Go**: Opportunity location과 Items or materials가 모두 필요한지 검증합니다.
 - **Go - No Go → Award**: 일반 사용자를 거부하고 Admin을 허용하는지 검증합니다.
-- **Award → Closed**: 비소유자를 거부하고 Deal owner를 허용하는지 검증합니다.
+- **Won / Lost**: 수주는 주문이 있는 Award에서만, 실주는 주문이 없으면 어느 단계에서든 이유와 함께 종료되는지 검증합니다. 권한, 잘못된 결과, 되돌리기, 이력, 주문과 실주의 동시 요청도 확인합니다.
 - **Deal API lifecycle**: 생성, 조회, 수정, 삭제 후 삭제된 resource의 not-found 응답을 검증합니다.
 - **Move API contract**: Registration budget 규칙을 REST 경계에서 직접 검증합니다.
 - **Move back**: 이전 단계와 기본 확률로 되돌리고, 첫 단계에서는 그대로 유지하는지 검증합니다. 다른 팀 영업사원의 이동은 앞뒤 모두 거부합니다. 방향이 잘못되면 거부합니다.
@@ -34,7 +34,7 @@ playwright/tests/
 - **Accessibility**: 모든 화면과 창을 PC와 모바일 크기에서 axe-core로 검사하고, 키보드만으로 쓸 때 포커스를 잃지 않는지, 단계 이동과 검색 결과를 화면 낭독기에 알리는지 검증합니다.
 - **Change history**: 변경마다 바꾼 사람과 전후 값이 남는지, 거부된 요청은 남지 않는지, 열람 범위와 수정 불가, 50건씩 이어 읽기를 검증합니다.
 - **Customers**: 고객사별 정보의 입력과 열람 범위, 거래와 주문 이력, 표기 통일, 이름 변경과 합치기, 권한, 다른 팀 고객사가 드러나지 않는지 검증합니다.
-- **Dashboard**: 매출이 보드에서 볼 수 있는 Deal을 직접 더한 값과 같은지, 볼 수 없는 Deal이 생기거나 바뀌어도 숫자가 그대로인지, 전환율이 되돌리기와 시작 단계를 반영하는지, 승인 대기가 승인에 따라 줄어드는지 검증합니다.
+- **Dashboard**: 매출과 수주율이 보드에서 볼 수 있는 Deal을 직접 더한 값과 같은지, 볼 수 없는 Deal이 생기거나 바뀌어도 숫자가 그대로인지, 전환율이 되돌리기, 실주, 시작 단계를 반영하는지, 승인 대기가 승인에 따라 줄어드는지 검증합니다.
 - **Password**: 본인 변경, 관리자 초기화, 임시 비밀번호의 변경 강제, 다른 세션 종료와 추측 제한을 검증합니다.
 - **Masking**: 다른 팀 Deal의 고객 정보와 금액이 조회, 검색, 등록, 견적, 알림, 첨부 파일 어디에서도 나오지 않는지 직급과 팀별로 검증합니다.
 - **Security**: 로그인 없는 요청과 CSRF 토큰 없는 변경을 거부하는지, 세션이 로그인마다 바뀌고 로그아웃하면 끝나는지, 입력에 넣은 SQL이 글자로만 처리되는지, 로그인 실패 제한이 동시 시도에도 지켜지는지 검증합니다.
@@ -56,9 +56,13 @@ playwright/tests/
 | Registration → Access는 고객 정보와 양수 value 필요 | UI move 및 Move API contract | `400`, service message, Registration 상태가 변경되지 않음 |
 | Access → Go - No Go는 location과 expected items 필요 | UI move | `400`, service message, Access 상태가 변경되지 않음 |
 | Go - No Go → Award는 Admin 필요 | UI authorization | 일반 사용자는 `403`, Admin은 `200`, Award 및 probability 75 |
-| Award → Closed는 owner 또는 Admin 필요 | UI authorization | 비소유자는 `403`, owner는 `200`, Closed 및 probability 100 |
+| 종료는 owner 또는 Admin 필요 | Close API | 다른 사용자는 `403`, Stage 유지 |
+| 수주는 Award와 주문 필요 | Close API 및 dialog | 다른 단계 `400`, 주문 없음 `409`. 성공하면 probability 100 |
+| 실주는 이유가 필요하고 주문이 없어야 함 | Close API 및 dialog | 이유 없음 `400`, 주문 있음 `409`. 성공하면 probability 0 |
+| 실주한 Deal은 주문할 수 없음 | Order API | `409`, 되돌리면 주문 가능 |
+| 종료한 Deal의 probability는 고정 | Update API 및 edit form | `400`, 화면에서는 항목 잠김 |
 | 단계 이동은 담당자의 팀, PM 이상, Admin만 가능 | Move API 및 보드 | 다른 팀 영업사원은 `403`, Stage 유지. 화면에서는 버튼 잠김 |
-| Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, Award 및 probability 75 |
+| Closed 되돌리기는 owner 또는 Admin 필요 | Move back | 다른 사용자는 `403`, Closed 유지. owner와 Admin은 `200`, 종료 직전 단계와 그 단계의 probability |
 | 수정으로는 Stage를 바꿀 수 없음 | Edit form 및 Update API | `400`, 기존 값 유지. 화면에서는 Stage 항목 잠김 |
 | 수정과 삭제는 owner 또는 Admin 필요 | Update/Delete API 및 dialog | 다른 사용자 `403`, 로그인하지 않으면 `401` |
 | 새 Deal은 Registration에서 생성, 재주문이거나 PM 이상이면 Access 가능 | Create API 및 dialog | 조건이 안 맞는 Access는 `403`, 그 이후 단계는 `400`. 화면에서는 두 단계만 선택 가능 |

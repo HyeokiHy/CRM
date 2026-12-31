@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from playwright.sync_api import APIRequestContext, Page, expect
 
+from data.deal_api import closeDeal
 from data.deal_test_data import newDeal
 from pages.crm_board_page import CrmBoardPage
 
@@ -25,6 +26,15 @@ def test_sales_reads_history_of_own_deal(
     expect(items.nth(0)).to_contain_text("Admin")
     expect(items.nth(0)).to_contain_text("Stage: Registration → Access")
     expect(items.nth(1)).to_contain_text("Value: $85,000")
+
+    dialog.get_by_role("button", name="Close").click()
+    assert closeDeal(apiRequestContext, dealId, "LOST", "BUDGET").status == 200
+    crmBoardPage.open()
+    crmBoardPage.dealCard("Closed", deal.company).get_by_role("button", name="History", exact=True).click()
+    expect(items).to_have_count(3)
+    expect(items.nth(0)).to_contain_text("Closed as lost")
+    expect(items.nth(0)).to_contain_text("Result: Lost")
+    expect(items.nth(0)).to_contain_text("Loss reason: Budget")
 
     dialog.get_by_role("button", name="Close").click()
     masked = page.locator(".deal-card").filter(has_text="S. Lee").first

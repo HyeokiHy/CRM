@@ -88,6 +88,7 @@ def test_board(
     ("name", "button", "content"),
     [
         ("영업기회 수정", "", "Delete"),
+        ("거래 종료", "Close deal", "Loss reason"),
         ("견적", "Quotes", "Approve"),
         ("첨부 파일", "Files", "quote.pdf"),
         ("거래 이력", "History", "Deal created"),
@@ -98,7 +99,7 @@ def test_board(
         ("사용자 관리", "Users", "J. Kim"),
         ("알림", "Notifications", "Notifications for"),
     ],
-    ids=["edit", "quotes", "files", "deal-history", "new-deal", "dashboard", "customers", "history", "users", "notifications"],
+    ids=["edit", "close", "quotes", "files", "deal-history", "new-deal", "dashboard", "customers", "history", "users", "notifications"],
 )
 def test_dialog(
     page: Page, crmBoardPage: CrmBoardPage, deal: DealTestData, name: str, button: str, content: str,
@@ -109,12 +110,14 @@ def test_dialog(
     openers = {
         "": card.locator(".deal-main"),
         "Notifications": crmBoardPage.notificationsButton(),
-        **{name: card.get_by_role("button", name=name, exact=True) for name in ("Quotes", "Files", "History")},
+        **{name: card.get_by_role("button", name=name, exact=True) for name in ("Close deal", "Quotes", "Files", "History")},
     }
     opener = openers.get(button) or page.get_by_role("button", name=button, exact=True)
 
     pressEnter(opener)
     dialog = page.get_by_role("dialog")
+    if button == "Close deal":
+        dialog.get_by_role("radio", name="Lost").check()
     expect(dialog).to_contain_text(content)
     if button == "New Deal":
         dialog.get_by_role("combobox", name="Company").select_option("+ New customer")
@@ -142,8 +145,25 @@ def test_moving_deal_by_keyboard_keeps_focus_and_is_announced(
     expect(page.locator("#boardStatus")).to_have_text(f"{deal.company} moved to Go - No Go.")
 
     pressEnter(moved.get_by_role("button", name="Next"))
-    pressEnter(crmBoardPage.dealCard("Award", deal.company).get_by_role("button", name="Next"))
-    # 종료 단계에서는 Next를 누를 수 없으므로 카드의 첫 버튼으로 옮겨진다.
+    # Award에서는 Next를 누를 수 없으므로 카드의 첫 버튼으로 옮겨진다.
+    expect(crmBoardPage.dealCard("Award", deal.company).locator(".deal-main")).to_be_focused()
+
+
+def test_closing_deal_by_keyboard_keeps_focus_and_is_announced(
+    page: Page, crmBoardPage: CrmBoardPage, dealAt: Callable[..., int],
+) -> None:
+    """키보드로 거래를 종료하면 포커스가 그 카드에 남고 결과를 읽어준다"""
+    deal = newDeal()
+    dealAt(deal)
+    crmBoardPage.open()
+
+    pressEnter(crmBoardPage.dealCard("Registration", deal.company).get_by_role("button", name="Close deal"))
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("radio", name="Lost").press("Space")
+    dialog.get_by_label("Loss reason").press("P")
+    pressEnter(dialog.get_by_role("button", name="Close deal"))
+
+    expect(page.locator("#boardStatus")).to_have_text(f"{deal.company} closed: Lost · Price.")
     expect(crmBoardPage.dealCard("Closed", deal.company).locator(".deal-main")).to_be_focused()
 
 

@@ -272,7 +272,7 @@ def test_move_permission(
     [
         ("담당자", "J. Kim", 200, "AWARD", 75),
         ("관리자", "Admin", 200, "AWARD", 75),
-        ("다른 사용자", "S. Lee", 403, "CLOSED", 100),
+        ("다른 사용자", "S. Lee", 403, "CLOSED", 0),
     ],
     ids=["owner", "admin", "other-user"],
 )

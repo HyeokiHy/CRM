@@ -40,6 +40,20 @@ public class Deal {
     @Column(nullable = false, length = 32)
     private DealStage stage;
 
+    /** 종료한 Deal에만 있다. 결과를 고르기 전 버전에서 종료했고 주문이 없는 Deal은 비어 있다. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private DealOutcome outcome;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private LossReason lossReason;
+
+    /** 종료하기 직전 단계. 되돌리면 이 단계로 간다. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private DealStage closedFrom;
+
     @Column(name = "deal_value", nullable = false, precision = 14, scale = 2)
     private BigDecimal value;
 
@@ -137,6 +151,35 @@ public class Deal {
 
     public void setStage(DealStage stage) {
         this.stage = stage;
+    }
+
+    /** 실주한 Deal은 예상 금액에 들어가지 않도록 확률이 0이 된다. */
+    public void close(DealOutcome outcome, LossReason lossReason) {
+        closedFrom = stage;
+        this.outcome = outcome;
+        this.lossReason = lossReason;
+        stage = DealStage.CLOSED;
+        probability = outcome == DealOutcome.LOST ? 0 : DealStage.CLOSED.getDefaultProbability();
+    }
+
+    public void reopen() {
+        stage = closedFrom;
+        probability = stage.getDefaultProbability();
+        closedFrom = null;
+        outcome = null;
+        lossReason = null;
+    }
+
+    public DealOutcome getOutcome() {
+        return outcome;
+    }
+
+    public LossReason getLossReason() {
+        return lossReason;
+    }
+
+    public DealStage getClosedFrom() {
+        return closedFrom;
     }
 
     public BigDecimal getValue() {

@@ -204,6 +204,37 @@
       </form>
     </dialog>
 
+    <dialog id="closeDealDialog" aria-labelledby="closeDealTitle">
+      <form class="deal-form" id="closeDealForm">
+        <div class="dialog-head">
+          <h2 id="closeDealTitle"></h2>
+          <button class="icon-button" id="closeCloseDealDialogButton" type="button" aria-label="Close" data-i18n-aria-label="close">x</button>
+        </div>
+        <p class="quote-error" id="closeDealError" role="alert" hidden></p>
+        <fieldset class="outcome-choice" aria-describedby="wonHint">
+          <legend data-i18n="outcome">Result</legend>
+          <label><input name="outcome" type="radio" value="WON" required /><span data-i18n="outcomes.WON">Won</span></label>
+          <label><input name="outcome" type="radio" value="LOST" required /><span data-i18n="outcomes.LOST">Lost</span></label>
+        </fieldset>
+        <p class="form-hint" id="wonHint" data-i18n="wonHint"></p>
+        <label id="lossReasonField" hidden>
+          <span data-i18n="lossReason">Loss reason</span>
+          <select name="lossReason">
+            <option value="" data-i18n="chooseLossReason"></option>
+            <option value="PRICE" data-i18n="lossReasons.PRICE"></option>
+            <option value="COMPETITOR" data-i18n="lossReasons.COMPETITOR"></option>
+            <option value="BUDGET" data-i18n="lossReasons.BUDGET"></option>
+            <option value="SCHEDULE" data-i18n="lossReasons.SCHEDULE"></option>
+            <option value="OTHER" data-i18n="lossReasons.OTHER"></option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button class="ghost" id="cancelCloseDealButton" type="button" data-i18n="cancel">Cancel</button>
+          <button class="primary" type="submit" data-i18n="closeDeal">Close deal</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="quoteDialog" aria-labelledby="quoteDialogTitle">
       <div class="deal-form">
         <div class="dialog-head">
@@ -351,11 +382,13 @@
         </button>
         <footer>
           <span class="priority"></span>
+          <span class="outcome" hidden></span>
           <span class="value"></span>
         </footer>
         <div class="move-row">
           <button class="move-button" data-direction="back" type="button"></button>
           <button class="move-button" data-direction="next" type="button"></button>
+          <button class="ghost close-button" type="button"></button>
         </div>
         <div class="move-row">
           <button class="ghost quote-button" type="button"></button>
@@ -366,6 +399,7 @@
     </template>
 
     <script src="app.js"></script>
+    <script src="close.js"></script>
     <script src="quotes.js"></script>
     <script src="notifications.js"></script>
     <script src="users.js"></script>

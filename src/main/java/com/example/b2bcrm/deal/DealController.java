@@ -3,6 +3,7 @@ package com.example.b2bcrm.deal;
 import java.net.URI;
 import java.util.List;
 import jakarta.validation.Valid;
+import com.example.b2bcrm.deal.dto.DealCloseRequest;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
@@ -60,6 +61,11 @@ public class DealController {
     @PatchMapping("/{id}/move")
     public ResponseEntity<DealResponse> moveDeal(@PathVariable Long id, @Valid @RequestBody DealMoveRequest request) {
         return ResponseEntity.ok(dealService.moveDeal(id, request));
+    }
+
+    @PatchMapping("/{id}/close")
+    public ResponseEntity<DealResponse> closeDeal(@PathVariable Long id, @Valid @RequestBody DealCloseRequest request) {
+        return ResponseEntity.ok(dealService.closeDeal(id, request));
     }
 
     @DeleteMapping("/{id}")

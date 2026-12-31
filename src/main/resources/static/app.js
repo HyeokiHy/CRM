@@ -86,7 +86,7 @@ const translations = {
     dealSaved: (company) => `${company} saved.`,
     dealDeleted: "Deal deleted.",
     dealsShown: (count) => `${count} deals shown`,
-    stageHint: "To change the stage, use Prev or Next on the board.",
+    stageHint: "To change the stage, use Prev, Next, or Close deal on the board.",
     newDealStageHint: "Start at Access only for a repeat order from an existing customer, or if you are a PM or above.",
     stages: {
       REGISTRATION: {
@@ -170,7 +170,7 @@ const translations = {
     dealSaved: (company) => `${company} 거래를 저장했습니다.`,
     dealDeleted: "거래를 삭제했습니다.",
     dealsShown: (count) => `거래 ${count}건 표시`,
-    stageHint: "단계는 보드의 이전/다음 버튼으로 바꿀 수 있습니다.",
+    stageHint: "단계는 보드의 이전, 다음, 종료 버튼으로 바꿀 수 있습니다.",
     newDealStageHint: "접근 단계는 기존 고객의 재주문이거나 PM 이상일 때만 선택할 수 있습니다.",
     stages: {
       REGISTRATION: {
@@ -254,7 +254,7 @@ const translations = {
     dealSaved: (company) => `${company} の商談を保存しました。`,
     dealDeleted: "商談を削除しました。",
     dealsShown: (count) => `商談 ${count}件を表示`,
-    stageHint: "ステージはボードの「前へ」「次へ」ボタンで変更できます。",
+    stageHint: "ステージはボードの「前へ」「次へ」「終了」ボタンで変更できます。",
     newDealStageHint: "アクセスから始められるのは、既存顧客の再注文、またはPM以上の場合だけです。",
     stages: {
       REGISTRATION: {
@@ -507,7 +507,7 @@ function renderDealCard(deal) {
     button.disabled =
       deal.masked ||
       (direction === "back" && currentIndex === 0) ||
-      (direction === "next" && currentIndex === stages.length - 1);
+      (direction === "next" && currentIndex >= stages.length - 2);
     button.textContent = direction === "back" ? t("prev") : t("next");
     button.addEventListener("click", () => {
       moveDeal(deal.id, direction).catch((error) => {
@@ -516,6 +516,16 @@ function renderDealCard(deal) {
       });
     });
   });
+
+  const outcome = card.querySelector(".outcome");
+  outcome.hidden = deal.stageCode !== "CLOSED";
+  outcome.textContent = outcomeName(deal);
+  if (deal.outcome) outcome.classList.add(deal.outcome);
+
+  const closeButton = card.querySelector(".close-button");
+  closeButton.textContent = t("closeDeal");
+  closeButton.disabled = deal.masked || deal.stageCode === "CLOSED";
+  closeButton.addEventListener("click", () => openCloseDeal(deal));
 
   const quoteButton = card.querySelector(".quote-button");
   quoteButton.textContent = t("quotes");
@@ -571,7 +581,8 @@ async function openDialog(id) {
   });
   stageSelect.value = deal?.stageCode || "REGISTRATION";
   document.querySelector("#value").value = deal?.value || 0;
-  document.querySelector("#probability").value = deal?.probability || 10;
+  document.querySelector("#probability").value = deal?.probability ?? 10;
+  document.querySelector("#probability").disabled = deal?.stageCode === "CLOSED";
   document.querySelector("#priority").value = deal?.priorityCode || "MEDIUM";
   document.querySelector("#closeDate").value = deal?.closeDate || todayIso();
   document.querySelector("#opportunityLocation").value = deal?.opportunityLocation || "";

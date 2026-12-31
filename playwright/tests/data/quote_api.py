@@ -8,9 +8,13 @@ from data.deal_test_data import DealTestData
 def createQuote(api: APIRequestContext, deal: DealTestData, sku: str, quantity: int) -> dict:
     created = api.post("/api/deals", data=deal.apiPayload())
     assert created.status == 201
+    return addQuote(api, created.json()["id"], sku, quantity)
+
+
+def addQuote(api: APIRequestContext, dealId: int, sku: str, quantity: int) -> dict:
     products = {item["sku"]: item["id"] for item in api.get("/api/products").json()}
     quote = api.post("/api/quotes", data={
-        "dealId": created.json()["id"],
+        "dealId": dealId,
         "lines": [{"productId": products[sku], "quantity": quantity}],
     })
     assert quote.status == 201

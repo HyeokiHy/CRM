@@ -7,6 +7,7 @@ from playwright.sync_api import APIRequestContext, Page, Playwright
 from data.deal_api import createDealAt
 from data.deal_test_data import DealTestData
 from data.session import openSession
+from pages.close_dialog import CloseDialog
 from pages.crm_board_page import CrmBoardPage
 from pages.deal_dialog import DealDialog
 from pages.quote_dialog import QuoteDialog
@@ -70,6 +71,11 @@ def crmBoardPage(page: Page, baseUrl: str, apiAs: Callable[[str], APIRequestCont
 @pytest.fixture
 def dealDialog(page: Page) -> DealDialog:
     return DealDialog(page)
+
+
+@pytest.fixture
+def closeDialog(page: Page) -> CloseDialog:
+    return CloseDialog(page)
 
 
 @pytest.fixture
