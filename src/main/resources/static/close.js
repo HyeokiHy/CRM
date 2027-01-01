@@ -1,4 +1,4 @@
-// 거래를 수주나 실주로 종료하는 화면. app.js의 함수를 쓴다.
+// 거래를 수주나 실주로 종료하는 화면. app.js, notifications.js의 함수를 쓴다.
 const closeTranslations = {
   en: {
     closeDeal: "Close deal",
@@ -81,6 +81,7 @@ closeDealForm.addEventListener("submit", async (event) => {
     });
     closeDealDialog.close();
     await loadDeals();
+    refreshPendingApprovals();
     announce(t("dealClosed")(closed.company, outcomeName(closed)));
   } catch (error) {
     closeDealError.textContent = error.message;

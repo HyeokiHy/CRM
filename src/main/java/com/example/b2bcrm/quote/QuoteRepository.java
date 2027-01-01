@@ -14,20 +14,22 @@ public interface QuoteRepository extends JpaRepository<Quote, Long> {
 
     List<Quote> findByDealIdOrderByIdDesc(Long dealId);
 
-    /** 주문 전 견적 중 이 팀이나 직급의 승인을 기다리는 것. */
+    /** 주문 전 견적 중 이 팀이나 직급의 승인을 기다리는 것. 실주한 Deal은 주문할 수 없으므로 뺀다. */
     @Query("""
-        select q from Quote q join fetch q.deal left join fetch q.order
-        where not exists (select o from SalesOrder o where o.quote = q)
+        select q from Quote q join fetch q.deal d left join fetch q.order
+        where (d.outcome is null or d.outcome <> com.example.b2bcrm.deal.DealOutcome.LOST)
+          and not exists (select o from SalesOrder o where o.quote = q)
           and (exists (select a from q.approvals a where a.family = :team and a.approvedAt is null)
             or (q.requiredLevel in :levels and q.amountApprovedBy is null))
         order by q.id desc
         """)
     List<Quote> findWaitingFor(@Param("team") ProductFamily team, @Param("levels") List<JobLevel> levels);
 
-    /** 주문 전 견적 중 누구의 승인이든 기다리는 것. */
+    /** 주문 전 견적 중 누구의 승인이든 기다리는 것. 실주한 Deal은 뺀다. */
     @Query("""
-        select q from Quote q join fetch q.deal left join fetch q.order
-        where not exists (select o from SalesOrder o where o.quote = q)
+        select q from Quote q join fetch q.deal d left join fetch q.order
+        where (d.outcome is null or d.outcome <> com.example.b2bcrm.deal.DealOutcome.LOST)
+          and not exists (select o from SalesOrder o where o.quote = q)
           and (exists (select a from q.approvals a where a.approvedAt is null)
             or (q.requiredLevel is not null and q.amountApprovedBy is null))
         """)

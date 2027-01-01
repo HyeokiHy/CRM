@@ -3,8 +3,9 @@ from collections.abc import Callable
 import pytest
 from playwright.sync_api import APIRequestContext, APIResponse
 
+from data.deal_api import closeDeal, createWonDeal, moveDeal
 from data.deal_test_data import newDeal
-from data.quote_api import approveAmount, approveFamily, placeOrder
+from data.quote_api import addQuote, approveAmount, approveFamily, placeOrder
 
 
 @pytest.fixture
@@ -330,6 +331,34 @@ def test_pending_approvals_reach_only_responsible_users(
     assert (kinds("Y. Jung"), kinds("M. Han"), kinds("D. Yoon")) == (None, None, (None, "PM"))
     assert approveAmount(apiAs("D. Yoon"), quoteId).status == 200
     assert kinds("D. Yoon") is None
+
+
+def test_pending_approvals_leave_out_lost_deals(
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+    requestQuote: Callable[..., APIResponse],
+) -> None:
+    """실주한 거래의 견적은 승인 요청에서 빠지고, 되돌리면 팀과 직급 모두에게 다시 보인다"""
+    quote = requestQuote(("ENE-300", 6)).json()
+
+    def visible() -> list[bool]:
+        return [pendingFor(apiAs(name), quote["id"]) is not None for name in ("Y. Jung", "D. Yoon")]
+
+    assert visible() == [True, True]
+    assert closeDeal(apiRequestContext, quote["dealId"], "LOST", "PRICE").status == 200
+    assert visible() == [False, False]
+    assert moveDeal(apiRequestContext, quote["dealId"], "back").status == 200
+    assert visible() == [True, True]
+
+
+def test_pending_approvals_keep_new_quote_of_won_deal(
+    apiRequestContext: APIRequestContext, apiAs: Callable[[str], APIRequestContext],
+) -> None:
+    """수주한 거래에 추가한 견적은 승인 요청에 나타난다"""
+    dealId = createWonDeal(apiRequestContext, newDeal())
+    quoteId = addQuote(apiRequestContext, dealId, "ENE-300", 6)["id"]
+
+    assert pendingFor(apiAs("Y. Jung"), quoteId) is not None
 
 
 def test_pending_approvals_combine_team_and_level(
