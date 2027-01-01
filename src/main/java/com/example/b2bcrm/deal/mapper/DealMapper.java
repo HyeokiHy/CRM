@@ -38,6 +38,8 @@ public class DealMapper {
             deal.getOwner(),
             deal.getStage().getLabel(),
             deal.getStage().name(),
+            deal.getOutcome(),
+            visible ? deal.getLossReason() : null,
             visible ? deal.getValue() : null,
             deal.getProbability(),
             deal.getPriority().getLabel(),
@@ -59,6 +61,8 @@ public class DealMapper {
         values.put("contact", deal.getContact());
         values.put("owner", deal.getOwner());
         values.put("stage", deal.getStage().name());
+        values.put("outcome", nameOf(deal.getOutcome()));
+        values.put("lossReason", nameOf(deal.getLossReason()));
         values.put("value", deal.getValue().stripTrailingZeros().toPlainString());
         values.put("probability", String.valueOf(deal.getProbability()));
         values.put("priority", deal.getPriority().name());
@@ -81,6 +85,10 @@ public class DealMapper {
         deal.setNextAction(request.getNextAction().trim());
         deal.setOpportunityLocation(trimToNull(request.getOpportunityLocation()));
         deal.setExpectedItems(trimToNull(request.getExpectedItems()));
+    }
+
+    private String nameOf(Enum<?> value) {
+        return value == null ? null : value.name();
     }
 
     private String trimToNull(String value) {

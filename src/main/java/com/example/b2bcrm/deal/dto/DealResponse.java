@@ -3,8 +3,10 @@ package com.example.b2bcrm.deal.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.example.b2bcrm.deal.DealOutcome;
+import com.example.b2bcrm.deal.LossReason;
 
-/** masked면 볼 수 없는 Deal이라 고객 정보, 금액, 다음 액션이 비어 있다. */
+/** masked면 볼 수 없는 Deal이라 고객 정보, 금액, 다음 액션, 실주 이유가 비어 있다. */
 public class DealResponse {
 
     private final Long id;
@@ -13,6 +15,8 @@ public class DealResponse {
     private final String owner;
     private final String stage;
     private final String stageCode;
+    private final DealOutcome outcome;
+    private final LossReason lossReason;
     private final BigDecimal value;
     private final Integer probability;
     private final String priority;
@@ -32,6 +36,8 @@ public class DealResponse {
         String owner,
         String stage,
         String stageCode,
+        DealOutcome outcome,
+        LossReason lossReason,
         BigDecimal value,
         Integer probability,
         String priority,
@@ -50,6 +56,8 @@ public class DealResponse {
         this.owner = owner;
         this.stage = stage;
         this.stageCode = stageCode;
+        this.outcome = outcome;
+        this.lossReason = lossReason;
         this.value = value;
         this.probability = probability;
         this.priority = priority;
@@ -85,6 +93,14 @@ public class DealResponse {
 
     public String getStageCode() {
         return stageCode;
+    }
+
+    public DealOutcome getOutcome() {
+        return outcome;
+    }
+
+    public LossReason getLossReason() {
+        return lossReason;
     }
 
     public BigDecimal getValue() {

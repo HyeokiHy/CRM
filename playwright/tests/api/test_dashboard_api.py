@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from data.deal_api import moveDeal
+from data.deal_api import closeDeal, createDealAt, createWonDeal, moveDeal
 from data.deal_test_data import newDeal
 from data.quote_api import approveAmount, approveFamily, createQuote, placeOrder
 
@@ -21,12 +21,19 @@ def dashboard(api: APIRequestContext) -> dict:
 
 
 def team(summary: dict, name: str | None) -> dict:
-    empty = {"team": name, "openDeals": 0, "openValue": 0, "expectedRevenue": 0, "closedDeals": 0, "closedValue": 0}
+    empty = {
+        "team": name, "openDeals": 0, "openValue": 0, "expectedRevenue": 0,
+        "wonDeals": 0, "wonValue": 0, "lostDeals": 0, "lostValue": 0, "unknownDeals": 0, "winRate": None,
+    }
     return next((item for item in summary["teams"] if item["team"] == name), empty)
 
 
+def rateOf(part: int, whole: int) -> float | None:
+    return float((Decimal(part * 100) / whole).quantize(Decimal("0.1"), ROUND_HALF_UP)) if whole else None
+
+
 def added(after: dict, before: dict) -> dict:
-    return {key: round(after[key] - before[key], 2) for key in after if key != "team"}
+    return {key: round(after[key] - before[key], 2) for key in after if key not in ("team", "winRate")}
 
 
 def passed(summary: dict) -> dict[str, tuple[int, int]]:
@@ -61,6 +68,7 @@ def test_numbers_match_visible_deals(
     """대시보드의 매출은 보드에서 볼 수 있는 거래를 직접 더한 값과 같다: {name}"""
     for owner, stage in (("Y. Jung", "ACCESS"), ("m. han", "CLOSED"), ("S. Lee", "AWARD"), ("J. Kim", "CLOSED"), ("Unknown", "ACCESS")):
         dealAt(newDeal(owner=owner, value=33_333, probability=35), stage)
+    createWonDeal(apiRequestContext, newDeal(owner="M. Han", value=11_111))
     teams = {item["username"].lower(): item["team"] for item in apiRequestContext.get("/api/users").json()}
     deals = apiAs(username).get("/api/deals").json()
     visible = [deal for deal in deals if not deal["masked"]]
@@ -68,11 +76,14 @@ def test_numbers_match_visible_deals(
     def expected(name: str | None, items: list[dict]) -> dict:
         opened = [item for item in items if item["stageCode"] != "CLOSED"]
         closed = [item for item in items if item["stageCode"] == "CLOSED"]
+        won, lost = ([item for item in closed if item["outcome"] == outcome] for outcome in ("WON", "LOST"))
         revenue = sum(Decimal(str(item["value"])) * item["probability"] / 100 for item in opened)
         return {
             "team": name, "openDeals": len(opened), "openValue": sum(item["value"] for item in opened),
             "expectedRevenue": float(Decimal(revenue).quantize(Decimal("0.01"), ROUND_HALF_UP)),
-            "closedDeals": len(closed), "closedValue": sum(item["value"] for item in closed),
+            "wonDeals": len(won), "wonValue": sum(item["value"] for item in won),
+            "lostDeals": len(lost), "lostValue": sum(item["value"] for item in lost),
+            "unknownDeals": len(closed) - len(won) - len(lost), "winRate": rateOf(len(won), len(won) + len(lost)),
         }
 
     summary = dashboard(apiAs(username))
@@ -82,20 +93,30 @@ def test_numbers_match_visible_deals(
     assert summary["total"] == expected(None, visible)
     assert summary["teams"] == [
         expected(name, [deal for deal in visible if teams.get(deal["owner"].lower()) == name]) for name in names]
+    lost = [deal for deal in visible if deal["outcome"] == "LOST"]
+    assert {item["reason"]: (item["deals"], item["value"]) for item in summary["lossReasons"]} == {
+        reason: (len(values), sum(values)) for reason in {deal["lossReason"] for deal in lost}
+        for values in [[deal["value"] for deal in lost if deal["lossReason"] == reason]]}
     assert summary["partial"] is (len(visible) < len(deals))
 
 
-def test_open_and_closed_deals_are_counted_separately(apiAs: ApiAs, dealAt: DealAt) -> None:
-    """예상 매출은 진행 중인 거래의 금액에 확률을 곱하고, 종료된 거래의 금액은 따로 센다"""
+def test_open_won_and_lost_deals_are_counted_separately(
+    apiAs: ApiAs, apiRequestContext: APIRequestContext, dealAt: DealAt,
+) -> None:
+    """예상 매출은 진행 중인 거래의 금액에 확률을 곱하고, 수주와 실주한 거래의 금액은 따로 센다"""
     pm = apiAs("D. Yoon")
     before = dashboard(pm)
     dealAt(newDeal(owner="S. Lee", value=100_001, probability=35))
     dealAt(newDeal(owner="S. Lee", value=20_000), "AWARD")
     dealAt(newDeal(owner="S. Lee", value=7_000), "CLOSED")
+    createWonDeal(apiRequestContext, newDeal(owner="S. Lee", value=9_000))
 
     after = dashboard(pm)
 
-    change = {"openDeals": 2, "openValue": 120_001, "expectedRevenue": 50_000.35, "closedDeals": 1, "closedValue": 7_000}
+    change = {
+        "openDeals": 2, "openValue": 120_001, "expectedRevenue": 50_000.35,
+        "wonDeals": 1, "wonValue": 9_000, "lostDeals": 1, "lostValue": 7_000, "unknownDeals": 0,
+    }
     assert added(team(after, "AUTOMATION"), team(before, "AUTOMATION")) == change
     assert added(after["total"], before["total"]) == change
     assert team(after, "ENERGY") == team(before, "ENERGY")
@@ -127,6 +148,10 @@ def test_hidden_deal_never_changes_any_number(
     assert moveDeal(apiRequestContext, quote["dealId"], "next").status == 200
     assert approveFamily(apiAs("S. Lee"), quote["id"], "AUTOMATION").status == 200
 
+    hidden = createDealAt(apiRequestContext, newDeal(owner=owner, value=765_432), "ACCESS")
+    assert closeDeal(apiRequestContext, hidden, "LOST", "SCHEDULE").status == 200
+    createWonDeal(apiRequestContext, newDeal(owner=owner, value=654_321))
+
     assert dashboard(api) == before
     assert before["partial"] is True
     assert dashboard(apiRequestContext) != seen
@@ -140,7 +165,7 @@ def test_teammate_deal_is_counted_for_sales(apiAs: ApiAs, dealAt: DealAt) -> Non
 
     after = dashboard(api)
 
-    assert added(team(after, "ENERGY"), team(before, "ENERGY"))["closedValue"] == 5_000
+    assert added(team(after, "ENERGY"), team(before, "ENERGY"))["lostValue"] == 5_000
     assert [item["team"] for item in after["teams"]] == ["ENERGY"]
 
 
@@ -173,9 +198,32 @@ def test_conversion_counts_stages_a_deal_passed(apiAs: ApiAs, apiRequestContext:
         assert moveDeal(apiRequestContext, dealId, "back").status == 200
     assert passedMore(dashboard(pm), before) == reached
 
-    for _ in range(4):
-        assert moveDeal(apiRequestContext, dealId, "next").status == 200
-    assert passedMore(dashboard(pm), before) == dict.fromkeys(("REGISTRATION", "ACCESS", "GO_NO_GO", "AWARD"), (1, 1))
+
+
+def test_win_counts_as_conversion_even_after_reopening(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:
+    """수주한 거래는 Award를 넘어간 것으로 세고, 종료를 되돌려도 그대로다"""
+    pm = apiAs("D. Yoon")
+    before = dashboard(pm)
+    dealId = createWonDeal(apiRequestContext, newDeal())
+    reached = dict.fromkeys(("REGISTRATION", "ACCESS", "GO_NO_GO", "AWARD"), (1, 1))
+    assert passedMore(dashboard(pm), before) == reached
+
+    assert moveDeal(apiRequestContext, dealId, "back").status == 200
+    assert passedMore(dashboard(pm), before) == reached
+
+
+@pytest.mark.parametrize("stage", ["REGISTRATION", "ACCESS", "GO_NO_GO", "AWARD"])
+def test_lost_deal_stops_at_the_stage_it_was_lost(
+    apiAs: ApiAs, apiRequestContext: APIRequestContext, dealAt: DealAt, stage: str,
+) -> None:
+    """실주는 전환율에서 다음 단계로 간 것으로 세지 않는다: {stage}"""
+    pm = apiAs("D. Yoon")
+    dealId = dealAt(newDeal(), stage)
+    before = dashboard(pm)
+
+    assert closeDeal(apiRequestContext, dealId, "LOST", "OTHER").status == 200
+
+    assert passedMore(dashboard(pm), before) == {}
 
 
 def test_deal_started_at_access_did_not_pass_registration(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:

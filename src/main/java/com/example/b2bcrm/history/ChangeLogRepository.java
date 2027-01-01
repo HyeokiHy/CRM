@@ -15,11 +15,11 @@ public interface ChangeLogRepository extends Repository<ChangeLog, Long> {
 
     List<ChangeLog> findByActionNotInAndIdLessThanOrderByIdDesc(Collection<String> actions, Long before, Limit limit);
 
-    /** 모든 Deal이 거친 단계. 같은 단계로 여러 번 옮겨도 하나만 돌려준다. */
+    /** 모든 Deal이 거친 단계. 실주로 종료한 것은 다음 단계로 간 것이 아니라서 뺀다. 같은 단계로 여러 번 옮겨도 하나만 돌려준다. */
     @Query("""
         select distinct new com.example.b2bcrm.history.StageRecord(l.dealId, l.action, c.after)
         from ChangeLog l join l.changes c
-        where l.action in ('DEAL_CREATED', 'DEAL_MOVED') and c.field = 'stage'
+        where l.action in ('DEAL_CREATED', 'DEAL_MOVED', 'DEAL_WON') and c.field = 'stage'
         """)
     List<StageRecord> findStageRecords();
 

@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import com.example.b2bcrm.attachment.AttachmentRepository;
 import com.example.b2bcrm.customer.CustomerService;
+import com.example.b2bcrm.deal.dto.DealCloseRequest;
 import com.example.b2bcrm.deal.dto.DealCreateRequest;
 import com.example.b2bcrm.deal.dto.DealMoveRequest;
 import com.example.b2bcrm.deal.dto.DealResponse;
@@ -18,6 +19,7 @@ import com.example.b2bcrm.deal.mapper.DealMapper;
 import com.example.b2bcrm.history.ChangeAction;
 import com.example.b2bcrm.history.ChangeRecorder;
 import com.example.b2bcrm.quote.QuoteRepository;
+import com.example.b2bcrm.quote.SalesOrderRepository;
 import com.example.b2bcrm.user.AppUser;
 import com.example.b2bcrm.user.JobLevel;
 import com.example.b2bcrm.user.UserService;
@@ -34,6 +36,7 @@ public class DealService {
     private final DealMapper dealMapper;
     private final DealVisibility dealVisibility;
     private final QuoteRepository quoteRepository;
+    private final SalesOrderRepository orderRepository;
     private final CustomerService customerService;
     private final AttachmentRepository attachmentRepository;
     private final ChangeRecorder changeRecorder;
@@ -44,6 +47,7 @@ public class DealService {
         DealMapper dealMapper,
         DealVisibility dealVisibility,
         QuoteRepository quoteRepository,
+        SalesOrderRepository orderRepository,
         CustomerService customerService,
         AttachmentRepository attachmentRepository,
         ChangeRecorder changeRecorder
@@ -53,6 +57,7 @@ public class DealService {
         this.dealMapper = dealMapper;
         this.dealVisibility = dealVisibility;
         this.quoteRepository = quoteRepository;
+        this.orderRepository = orderRepository;
         this.customerService = customerService;
         this.attachmentRepository = attachmentRepository;
         this.changeRecorder = changeRecorder;
@@ -95,7 +100,7 @@ public class DealService {
 
     @Transactional
     public DealResponse updateDeal(Long id, DealUpdateRequest request) {
-        Deal deal = getDeal(id);
+        Deal deal = getDealForUpdate(id);
         requireEditPermission(deal, userService.currentUser());
         if (request.getStage() != deal.getStage()) {
             throw new ResponseStatusException(
@@ -103,6 +108,7 @@ public class DealService {
                 "Stage can only be changed by moving the deal."
             );
         }
+        requireClosedProbabilityKept(deal, request.getProbability());
         String previousCompany = deal.getCompany();
         Map<String, String> before = dealMapper.toHistoryValues(deal);
         dealMapper.updateEntity(deal, request);
@@ -119,29 +125,58 @@ public class DealService {
 
     @Transactional
     public DealResponse moveDeal(Long id, DealMoveRequest request) {
-        Deal deal = getDeal(id);
+        Deal deal = getDealForUpdate(id);
         AppUser actor = userService.currentUser();
         requireMovePermission(deal, actor);
-        DealStage nextStage;
+        Map<String, String> before = dealMapper.toHistoryValues(deal);
 
         if ("next".equalsIgnoreCase(request.getDirection())) {
-            nextStage = deal.getStage().next();
+            DealStage nextStage = deal.getStage().next();
             validateForwardMove(deal, nextStage, actor);
+            moveTo(deal, nextStage);
         } else if ("back".equalsIgnoreCase(request.getDirection()) || "previous".equalsIgnoreCase(request.getDirection())) {
-            nextStage = deal.getStage().previous();
             if (deal.getStage() == DealStage.CLOSED) {
                 requireReopenPermission(deal, actor);
+                deal.reopen();
+            } else {
+                moveTo(deal, deal.getStage().previous());
             }
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Direction must be next or back.");
         }
 
-        Map<String, String> before = dealMapper.toHistoryValues(deal);
-        deal.setStage(nextStage);
-        deal.setProbability(nextStage.getDefaultProbability());
         dealRepository.saveAndFlush(deal);
         changeRecorder.recordChange(
             ChangeAction.DEAL_MOVED, id, deal.getCompany(), before, dealMapper.toHistoryValues(deal));
+        return toResponse(deal);
+    }
+
+    private void moveTo(Deal deal, DealStage stage) {
+        deal.setStage(stage);
+        deal.setProbability(stage.getDefaultProbability());
+    }
+
+    /** 실주는 어느 단계에서든, 수주는 주문이 있는 Award에서만 종료할 수 있다. */
+    @Transactional
+    public DealResponse closeDeal(Long id, DealCloseRequest request) {
+        Deal deal = getDealForUpdate(id);
+        AppUser actor = userService.currentUser();
+        requireMovePermission(deal, actor);
+        requireOwnerOrAdmin(deal, actor);
+        requireOpen(deal);
+        boolean won = request.outcome() == DealOutcome.WON;
+        if (won) {
+            requireWinnable(deal, request.lossReason());
+        } else {
+            requireLosable(deal, request.lossReason());
+        }
+
+        Map<String, String> before = dealMapper.toHistoryValues(deal);
+        deal.close(request.outcome(), request.lossReason());
+        dealRepository.saveAndFlush(deal);
+        changeRecorder.recordChange(
+            won ? ChangeAction.DEAL_WON : ChangeAction.DEAL_LOST,
+            id, deal.getCompany(), before, dealMapper.toHistoryValues(deal));
         return toResponse(deal);
     }
 
@@ -158,8 +193,9 @@ public class DealService {
     }
 
     private void validateForwardMove(Deal deal, DealStage nextStage, AppUser actor) {
-        if (deal.getStage() == nextStage) {
-            return;
+        if (nextStage == DealStage.CLOSED) {
+            requireOpen(deal);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Close the deal as won or lost instead.");
         }
 
         if (deal.getStage() == DealStage.REGISTRATION && nextStage == DealStage.ACCESS) {
@@ -174,11 +210,41 @@ public class DealService {
 
         if (deal.getStage() == DealStage.GO_NO_GO && nextStage == DealStage.AWARD) {
             requireAdmin(actor);
-            return;
         }
+    }
 
-        if (deal.getStage() == DealStage.AWARD && nextStage == DealStage.CLOSED) {
-            requireOwnerOrAdmin(deal, actor);
+    private void requireOpen(Deal deal) {
+        if (deal.getStage() == DealStage.CLOSED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This deal is already closed.");
+        }
+    }
+
+    private void requireWinnable(Deal deal, LossReason lossReason) {
+        if (lossReason != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a lost deal can have a loss reason.");
+        }
+        if (deal.getStage() != DealStage.AWARD) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only an Award deal can be closed as won.");
+        }
+        if (!orderRepository.existsByQuoteDealId(deal.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal needs an order to be closed as won.");
+        }
+    }
+
+    private void requireLosable(Deal deal, LossReason lossReason) {
+        if (lossReason == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a reason to close the deal as lost.");
+        }
+        if (orderRepository.existsByQuoteDealId(deal.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A deal with an order cannot be closed as lost.");
+        }
+    }
+
+    /** 종료한 Deal의 확률은 결과로 정해진다. 바꿀 수 있으면 실주한 금액이 예상 금액에 다시 들어간다. */
+    private void requireClosedProbabilityKept(Deal deal, Integer probability) {
+        if (deal.getStage() == DealStage.CLOSED && !deal.getProbability().equals(probability)) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "The probability of a closed deal cannot be changed.");
         }
     }
 
@@ -213,7 +279,7 @@ public class DealService {
         if (!isOwnerOrAdmin(deal, actor)) {
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Only the deal owner or an admin can close an Award deal."
+                "Only the deal owner or an admin can close a deal."
             );
         }
     }
@@ -296,6 +362,11 @@ public class DealService {
 
     public Deal getDeal(Long id) {
         return dealRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
+    }
+
+    private Deal getDealForUpdate(Long id) {
+        return dealRepository.findWithLockById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Deal not found."));
     }
 

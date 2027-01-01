@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import com.example.b2bcrm.deal.Deal;
+import com.example.b2bcrm.deal.DealOutcome;
 import com.example.b2bcrm.deal.DealRepository;
 import com.example.b2bcrm.deal.DealVisibility;
 import com.example.b2bcrm.history.ChangeAction;
@@ -146,6 +147,8 @@ public class QuoteService {
     @Transactional
     public QuoteResponse placeOrder(Long id) {
         AppUser actor = userService.currentUser();
+        // 주문하는 사이에 실주로 종료되지 않도록 Deal부터 잠근다.
+        dealRepository.findWithLockByQuoteId(id);
         Quote quote = getQuoteForUpdate(id);
         requireSalesPermission(quote.getDeal(), actor);
         requireOrderable(quote);
@@ -221,6 +224,9 @@ public class QuoteService {
     }
 
     private void requireOrderable(Quote quote) {
+        if (quote.getDeal().getOutcome() == DealOutcome.LOST) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A lost deal cannot be ordered. Reopen it first.");
+        }
         if (quote.getStatus() == QuoteStatus.ORDERED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This quote has already been ordered.");
         }

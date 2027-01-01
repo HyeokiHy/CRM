@@ -8,10 +8,12 @@ from generate_series(1, 40) n
 on conflict (username) do nothing;
 
 with added as (
-    insert into deals (company, contact, owner, stage, deal_value, probability, priority, close_date, next_action,
+    insert into deals (company, contact, owner, stage, outcome, loss_reason, closed_from, deal_value, probability, priority, close_date, next_action,
                        opportunity_location, expected_items, created_at, updated_at)
     select 'Company ' || n / 10, 'Contact ' || n, 'Rep ' || 1 + n % 40,
-           (array['REGISTRATION','ACCESS','GO_NO_GO','AWARD','CLOSED'])[1 + n / 2 % 5], 1000 + n, 50,
+           (array['REGISTRATION','ACCESS','GO_NO_GO','AWARD','CLOSED'])[1 + n / 2 % 5],
+           case when n / 2 % 5 = 4 then case when n % 10 = 8 then 'WON' else 'LOST' end end,
+           case when n / 2 % 5 = 4 and n % 10 <> 8 then 'PRICE' end, case when n / 2 % 5 = 4 then 'AWARD' end, 1000 + n, 50,
            (array['HIGH','MEDIUM','LOW'])[1 + n % 3], date '2026-01-01' + n % 365, 'Next action ' || n,
            'Seoul', 'Items ' || n, now(), now()
     from generate_series(:from, :to) n

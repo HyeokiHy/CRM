@@ -7,6 +7,8 @@ public enum ChangeAction {
     DEAL_CREATED,
     DEAL_UPDATED,
     DEAL_MOVED,
+    DEAL_WON,
+    DEAL_LOST,
     DEAL_DELETED,
     FILE_UPLOADED,
     FILE_DELETED,

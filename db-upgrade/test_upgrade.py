@@ -144,6 +144,30 @@ def test_existing_database_keeps_its_data(database: Callable[..., str]) -> None:
     assert sql(existing, HISTORY)[1:] == sql(new, HISTORY)[1:]
 
 
+def test_old_closed_deals_get_a_result_only_from_orders(database: Callable[..., str]) -> None:
+    """예전에 종료한 거래는 주문이 있으면 수주, 없으면 결과를 비워 두고, 종료하지 않은 거래는 그대로다"""
+    db = database("outcome", "before-flyway.sql")
+    ordered = "select q.deal_id from quotes q join sales_orders o on o.quote_id = q.id"
+    [won] = sql(db, f"select min(id) from deals where id in ({ordered})")
+    [quoted, plain, still] = sql(db, f"""
+        insert into deals (company, contact, owner, stage, deal_value, probability, priority, close_date, next_action, created_at, updated_at)
+        select name, 'QA', 'J. Kim', stage, 1, 100, 'LOW', '2026-12-31', 'QA', now(), now()
+        from (values (1, 'Quoted', 'CLOSED'), (2, 'Plain', 'CLOSED'), (3, 'Open', 'AWARD')) v(n, name, stage) order by n
+        returning id""")
+    sql(db, f"""
+        update deals set stage = 'CLOSED' where id = {won};
+        insert into quotes (deal_id, created_at) values ({quoted}, now()), ({still}, now());
+        insert into sales_orders (quote_id, total, ordered_at) select id, 1, now() from quotes where deal_id = {still}""")
+
+    started, log = start(db)
+    assert started, log[-3000:]
+
+    results = sql(db, f"""
+        select id, outcome, loss_reason, closed_from from deals
+        where id in ({won}, {quoted}, {plain}, {still}) order by id""")
+    assert results == [f"{won}|WON||AWARD", f"{quoted}|||AWARD", f"{plain}|||AWARD", f"{still}|||"]
+
+
 def test_outdated_database_is_left_untouched(database: Callable[..., str]) -> None:
     """구조가 오래된 DB는 바꾸지 않고 시작을 멈춘다"""
     db = database("outdated", "first-postgres.sql")

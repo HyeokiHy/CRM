@@ -1,4 +1,4 @@
-// 누가 언제 무엇을 바꿨는지 보여주는 화면. app.js, quotes.js, users.js, customers.js의 함수와 번역을 함께 쓴다.
+// 누가 언제 무엇을 바꿨는지 보여주는 화면. app.js, close.js, quotes.js, users.js, customers.js의 함수와 번역을 함께 쓴다.
 const historyTranslations = {
   en: {
     changeHistory: "Change history",
@@ -12,6 +12,8 @@ const historyTranslations = {
       DEAL_CREATED: "Deal created",
       DEAL_UPDATED: "Deal edited",
       DEAL_MOVED: "Stage changed",
+      DEAL_WON: "Closed as won",
+      DEAL_LOST: "Closed as lost",
       DEAL_DELETED: "Deal deleted",
       FILE_UPLOADED: "File uploaded",
       FILE_DELETED: "File deleted",
@@ -41,6 +43,8 @@ const historyTranslations = {
       DEAL_CREATED: "거래 등록",
       DEAL_UPDATED: "거래 수정",
       DEAL_MOVED: "단계 이동",
+      DEAL_WON: "수주 확정으로 종료",
+      DEAL_LOST: "실주로 종료",
       DEAL_DELETED: "거래 삭제",
       FILE_UPLOADED: "파일 올림",
       FILE_DELETED: "파일 삭제",
@@ -70,6 +74,8 @@ const historyTranslations = {
       DEAL_CREATED: "商談を登録",
       DEAL_UPDATED: "商談を編集",
       DEAL_MOVED: "段階を変更",
+      DEAL_WON: "受注確定で終了",
+      DEAL_LOST: "失注で終了",
       DEAL_DELETED: "商談を削除",
       FILE_UPLOADED: "ファイルを追加",
       FILE_DELETED: "ファイルを削除",
@@ -102,6 +108,8 @@ let historyRequest = 0;
 // 저장된 값은 코드와 숫자라서 항목에 맞게 바꿔 보여준다.
 const historyValues = {
   stage: (value) => t(`stages.${value}.name`),
+  outcome: (value) => t(`outcomes.${value}`),
+  lossReason: (value) => t(`lossReasons.${value}`),
   priority: (value) => t(`priorities.${value}`),
   value: (value) => formatCurrency(Number(value)),
   total: (value) => formatCurrency(Number(value)),
