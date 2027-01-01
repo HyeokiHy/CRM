@@ -551,6 +551,7 @@ async function moveDeal(id, direction) {
     body: JSON.stringify({ direction }),
   });
   await loadDeals();
+  refreshPendingApprovals();
   announce(t("dealMoved")(moved.company, t(`stages.${moved.stageCode}.name`)));
 }
 

@@ -272,6 +272,20 @@ def test_waiting_quotes_follow_approval_and_order(apiAs: ApiAs, apiRequestContex
     assert waitingMore(dashboard(pm), before) == {}
 
 
+def test_waiting_quotes_leave_out_lost_deals(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:
+    """실주한 거래의 견적은 승인 대기에 세지 않고, 되돌리면 다시 센다"""
+    pm = apiAs("D. Yoon")
+    before = dashboard(pm)
+    quote = createQuote(apiRequestContext, newDeal(), "ENE-300", 6)
+    assert waitingMore(dashboard(pm), before) == {"all": 1, "ENERGY": 1, "PM": 1}
+
+    assert closeDeal(apiRequestContext, quote["dealId"], "LOST", "BUDGET").status == 200
+    assert waitingMore(dashboard(pm), before) == {}
+
+    assert moveDeal(apiRequestContext, quote["dealId"], "back").status == 200
+    assert waitingMore(dashboard(pm), before) == {"all": 1, "ENERGY": 1, "PM": 1}
+
+
 def test_approving_team_does_not_see_other_teams_quotes_in_count(apiAs: ApiAs, apiRequestContext: APIRequestContext) -> None:
     """제품군을 승인하는 영업사원에게 다른 팀 견적이 보여도 대시보드에는 세지 않는다"""
     api = apiAs("Y. Jung")

@@ -5,6 +5,7 @@ from playwright.sync_api import APIRequestContext, Page, Response, expect
 
 from data.deal_api import addOrder
 from data.deal_test_data import newDeal
+from data.quote_api import createQuote
 from pages.close_dialog import CloseDialog
 from pages.crm_board_page import CrmBoardPage
 from pages.deal_dialog import DealDialog
@@ -142,6 +143,35 @@ def test_deal_is_closed_as_lost_with_reason(
     card = crmBoardPage.dealCard("Closed", deal.company)
     expect(card.locator(".outcome")).to_have_text("Lost · Competitor")
     expect(card.get_by_role("button", name="Close deal")).to_be_disabled()
+
+
+def test_approval_count_follows_loss_and_reopening(
+    page: Page,
+    crmBoardPage: CrmBoardPage,
+    closeDialog: CloseDialog,
+    apiRequestContext: APIRequestContext,
+    apiAs: Callable[[str], APIRequestContext],
+) -> None:
+    """화면에서 실주로 종료하면 알림의 승인 건수가 바로 줄고, 되돌리면 다시 늘어난다"""
+    deal = newDeal(owner="M. Han")
+    createQuote(apiRequestContext, deal, "ENE-300", 1)
+    count = len(apiAs("M. Han").get("/api/quotes/pending-approvals").json())
+    crmBoardPage.signInAs("M. Han")
+    badge = page.locator("#pendingApprovalCount")
+    expect(badge).to_have_text(str(count))
+
+    crmBoardPage.openCloseDeal("Registration", deal.company)
+    closeDialog.outcome("Lost").check()
+    closeDialog.lossReason().select_option("Price")
+    closeDialog.submit()
+    if count > 1:
+        expect(badge).to_have_text(str(count - 1))
+    else:
+        expect(badge).to_be_hidden()
+
+    crmBoardPage.moveDeal("Closed", deal.company, "back")
+    expect(badge).to_be_visible()
+    expect(badge).to_have_text(str(count))
 
 
 def test_lost_deal_can_still_be_edited(
